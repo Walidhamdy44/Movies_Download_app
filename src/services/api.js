@@ -146,11 +146,11 @@ class ApiService {
   // ============== Movies ==============
 
   async getMovies(page = 1, perPage = 20, search = "") {
-    return this.get(ENDPOINTS.MOVIES, {
-      page,
-      per_page: perPage,
-      search: search || undefined,
-    });
+    const params = { page, per_page: perPage };
+    if (search && search.trim()) {
+      params.search = search.trim();
+    }
+    return this.get(ENDPOINTS.MOVIES, params);
   }
 
   async getMovie(id) {
