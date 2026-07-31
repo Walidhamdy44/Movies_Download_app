@@ -1,0 +1,304 @@
+/**
+ * Translations for English and Arabic
+ */
+
+export const translations = {
+  en: {
+    // Common
+    appName: "Movie Hub",
+    loading: "Loading...",
+    save: "Save",
+    cancel: "Cancel",
+    delete: "Delete",
+    edit: "Edit",
+    add: "Add",
+    search: "Search",
+    close: "Close",
+    back: "Back",
+    yes: "Yes",
+    no: "No",
+
+    // Navigation
+    nav: {
+      home: "Home",
+      dashboard: "Dashboard",
+      admin: "Admin",
+      login: "Login",
+      logout: "Logout",
+      register: "Register",
+    },
+
+    // Home page
+    home: {
+      welcome: "Welcome to",
+      subtitle:
+        "Your personal movie library. Browse and download your favorite movies.",
+      searchPlaceholder: "Search movies...",
+      allMovies: "All Movies",
+      searchResults: "Search Results",
+      noResults: "No movies match your search.",
+      clearSearch: "Clear search",
+      movie: "movie",
+      movies: "movies",
+    },
+
+    // Movie
+    movie: {
+      watchNow: "Watch Now",
+      download: "Download",
+      directDownload: "Direct Download",
+      downloadLinks: "Download Links",
+      noDownloadLinks: "No download links available yet.",
+      extractLinks: "Extract Download Links",
+      extracting: "Extracting links...",
+      quality: "Quality",
+      year: "Year",
+      rating: "Rating",
+      duration: "Duration",
+      genres: "Genres",
+      views: "Views",
+      addedOn: "Added",
+      source: "Source",
+      notFound: "Movie Not Found",
+      notFoundDesc: "The movie you're looking for doesn't exist.",
+      backToHome: "Back to Home",
+      cannotEmbed:
+        "This video cannot be embedded. Click the button below to watch it on the original website.",
+    },
+
+    // Auth
+    auth: {
+      loginTitle: "Welcome Back",
+      loginSubtitle: "Sign in to access your dashboard",
+      registerTitle: "Create Account",
+      registerSubtitle: "Join Movie Hub today",
+      email: "Email",
+      password: "Password",
+      username: "Username",
+      signIn: "Sign In",
+      signUp: "Sign Up",
+      signingIn: "Signing in...",
+      signingUp: "Signing up...",
+      noAccount: "Don't have an account?",
+      hasAccount: "Already have an account?",
+      invalidCredentials: "Invalid email or password",
+      emailExists: "Email already registered",
+    },
+
+    // Dashboard
+    dashboard: {
+      title: "Dashboard",
+      subtitle: "Manage your movie collection",
+      addMovie: "Add Movie",
+      allMovies: "All Movies",
+      totalMovies: "Total Movies",
+      thisMonth: "This Month",
+      status: "Status",
+      role: "Role",
+      active: "Active",
+      admin: "Admin",
+      noMovies: "No movies yet",
+      addFirstMovie: "Add your first movie",
+      movieAdded: "Movie added successfully!",
+      movieUpdated: "Movie updated successfully!",
+      movieDeleted: "Movie deleted successfully!",
+      linksExtracted: "Download links extracted!",
+      deleteConfirm: "Delete Movie?",
+      deleteMessage:
+        'Are you sure you want to delete "{name}"? This action cannot be undone.',
+    },
+
+    // Movie form
+    form: {
+      addTitle: "Add New Movie",
+      editTitle: "Edit Movie",
+      name: "Movie Name (English)",
+      nameAr: "Movie Name (Arabic)",
+      posterUrl: "Poster URL",
+      movieUrl: "Movie/Stream URL",
+      year: "Year",
+      quality: "Quality",
+      rating: "Rating",
+      duration: "Duration",
+      genres: "Genres (comma separated)",
+      description: "Description (English)",
+      descriptionAr: "Description (Arabic)",
+      required: "Required",
+    },
+
+    // Download
+    download: {
+      direct: "Direct Link",
+      notDirect: "Page Link",
+      copyLink: "Copy Link",
+      copied: "Copied!",
+      openInNewTab: "Open in New Tab",
+    },
+
+    // Errors
+    error: {
+      generic: "Something went wrong",
+      network: "Network error. Please check your connection.",
+      notFound: "Not found",
+      unauthorized: "Please login to continue",
+      forbidden: "Access denied",
+    },
+
+    // Language
+    language: {
+      en: "English",
+      ar: "العربية",
+      switchTo: "Switch to",
+    },
+  },
+
+  ar: {
+    // Common
+    appName: "موفي هب",
+    loading: "جاري التحميل...",
+    save: "حفظ",
+    cancel: "إلغاء",
+    delete: "حذف",
+    edit: "تعديل",
+    add: "إضافة",
+    search: "بحث",
+    close: "إغلاق",
+    back: "رجوع",
+    yes: "نعم",
+    no: "لا",
+
+    // Navigation
+    nav: {
+      home: "الرئيسية",
+      dashboard: "لوحة التحكم",
+      admin: "المدير",
+      login: "تسجيل الدخول",
+      logout: "تسجيل الخروج",
+      register: "إنشاء حساب",
+    },
+
+    // Home page
+    home: {
+      welcome: "مرحباً بك في",
+      subtitle: "مكتبتك الشخصية للأفلام. تصفح وحمّل أفلامك المفضلة.",
+      searchPlaceholder: "ابحث عن فيلم...",
+      allMovies: "جميع الأفلام",
+      searchResults: "نتائج البحث",
+      noResults: "لا توجد أفلام تطابق بحثك.",
+      clearSearch: "مسح البحث",
+      movie: "فيلم",
+      movies: "أفلام",
+    },
+
+    // Movie
+    movie: {
+      watchNow: "شاهد الآن",
+      download: "تحميل",
+      directDownload: "تحميل مباشر",
+      downloadLinks: "روابط التحميل",
+      noDownloadLinks: "لا توجد روابط تحميل متاحة حتى الآن.",
+      extractLinks: "استخراج روابط التحميل",
+      extracting: "جاري الاستخراج...",
+      quality: "الجودة",
+      year: "السنة",
+      rating: "التقييم",
+      duration: "المدة",
+      genres: "التصنيفات",
+      views: "المشاهدات",
+      addedOn: "تاريخ الإضافة",
+      source: "المصدر",
+      notFound: "الفيلم غير موجود",
+      notFoundDesc: "الفيلم الذي تبحث عنه غير موجود.",
+      backToHome: "العودة للرئيسية",
+      cannotEmbed:
+        "لا يمكن تضمين هذا الفيديو. اضغط على الزر أدناه لمشاهدته في الموقع الأصلي.",
+    },
+
+    // Auth
+    auth: {
+      loginTitle: "مرحباً بعودتك",
+      loginSubtitle: "سجل دخولك للوصول إلى لوحة التحكم",
+      registerTitle: "إنشاء حساب",
+      registerSubtitle: "انضم إلى موفي هب اليوم",
+      email: "البريد الإلكتروني",
+      password: "كلمة المرور",
+      username: "اسم المستخدم",
+      signIn: "تسجيل الدخول",
+      signUp: "إنشاء حساب",
+      signingIn: "جاري تسجيل الدخول...",
+      signingUp: "جاري إنشاء الحساب...",
+      noAccount: "ليس لديك حساب؟",
+      hasAccount: "لديك حساب بالفعل؟",
+      invalidCredentials: "البريد الإلكتروني أو كلمة المرور غير صحيحة",
+      emailExists: "البريد الإلكتروني مسجل مسبقاً",
+    },
+
+    // Dashboard
+    dashboard: {
+      title: "لوحة التحكم",
+      subtitle: "إدارة مجموعة الأفلام",
+      addMovie: "إضافة فيلم",
+      allMovies: "جميع الأفلام",
+      totalMovies: "إجمالي الأفلام",
+      thisMonth: "هذا الشهر",
+      status: "الحالة",
+      role: "الدور",
+      active: "نشط",
+      admin: "مدير",
+      noMovies: "لا توجد أفلام",
+      addFirstMovie: "أضف أول فيلم",
+      movieAdded: "تمت إضافة الفيلم بنجاح!",
+      movieUpdated: "تم تحديث الفيلم بنجاح!",
+      movieDeleted: "تم حذف الفيلم بنجاح!",
+      linksExtracted: "تم استخراج روابط التحميل!",
+      deleteConfirm: "حذف الفيلم؟",
+      deleteMessage:
+        'هل أنت متأكد من حذف "{name}"؟ لا يمكن التراجع عن هذا الإجراء.',
+    },
+
+    // Movie form
+    form: {
+      addTitle: "إضافة فيلم جديد",
+      editTitle: "تعديل الفيلم",
+      name: "اسم الفيلم (بالإنجليزية)",
+      nameAr: "اسم الفيلم (بالعربية)",
+      posterUrl: "رابط الصورة",
+      movieUrl: "رابط الفيلم/البث",
+      year: "السنة",
+      quality: "الجودة",
+      rating: "التقييم",
+      duration: "المدة",
+      genres: "التصنيفات (مفصولة بفاصلة)",
+      description: "الوصف (بالإنجليزية)",
+      descriptionAr: "الوصف (بالعربية)",
+      required: "مطلوب",
+    },
+
+    // Download
+    download: {
+      direct: "رابط مباشر",
+      notDirect: "رابط الصفحة",
+      copyLink: "نسخ الرابط",
+      copied: "تم النسخ!",
+      openInNewTab: "فتح في صفحة جديدة",
+    },
+
+    // Errors
+    error: {
+      generic: "حدث خطأ ما",
+      network: "خطأ في الاتصال. يرجى التحقق من اتصالك.",
+      notFound: "غير موجود",
+      unauthorized: "يرجى تسجيل الدخول للمتابعة",
+      forbidden: "الوصول مرفوض",
+    },
+
+    // Language
+    language: {
+      en: "English",
+      ar: "العربية",
+      switchTo: "تبديل إلى",
+    },
+  },
+};
+
+export default translations;

@@ -1,0 +1,515 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
+import { useAuth } from "../hooks/useAuth";
+import { useMovies } from "../hooks/useMovies";
+import { useToast } from "../components/Toast";
+import { useLanguage } from "../i18n/LanguageContext";
+import Modal from "../components/Modal";
+import MovieForm from "../components/MovieForm";
+import ConfirmDialog from "../components/ConfirmDialog";
+import LoadingSpinner from "../components/LoadingSpinner";
+import { getPlaceholderImage, truncateText } from "../utils/helpers";
+
+/**
+ * Admin dashboard page
+ * Manage movies: add, edit, delete
+ */
+export default function Dashboard() {
+  const navigate = useNavigate();
+  const { t, language, isRTL } = useLanguage();
+  const { authenticated, loading: authLoading, user } = useAuth();
+  const {
+    movies,
+    loading: moviesLoading,
+    add,
+    update,
+    remove,
+    extractLinks,
+    pagination,
+    goToPage,
+  } = useMovies();
+  const { addToast } = useToast();
+
+  // Modal states
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [selectedMovie, setSelectedMovie] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [extractingId, setExtractingId] = useState(null);
+
+  // Redirect if not authenticated
+  useEffect(() => {
+    if (!authenticated && !authLoading) {
+      navigate("/admin");
+    }
+  }, [authenticated, authLoading, navigate]);
+
+  // Handle add movie
+  const handleAddMovie = async (formData) => {
+    setIsSubmitting(true);
+
+    const result = await add(formData);
+    if (result.success) {
+      addToast(t("dashboard.movieAdded"), "success");
+      setIsAddModalOpen(false);
+    } else {
+      addToast(result.error, "error");
+    }
+    setIsSubmitting(false);
+  };
+
+  // Handle edit movie
+  const handleEditMovie = async (formData) => {
+    if (!selectedMovie) return;
+
+    setIsSubmitting(true);
+
+    const result = await update(selectedMovie.id, formData);
+    if (result.success) {
+      addToast(t("dashboard.movieUpdated"), "success");
+      setIsEditModalOpen(false);
+      setSelectedMovie(null);
+    } else {
+      addToast(result.error, "error");
+    }
+    setIsSubmitting(false);
+  };
+
+  // Handle delete movie
+  const handleDeleteMovie = async () => {
+    if (!selectedMovie) return;
+
+    const result = await remove(selectedMovie.id);
+    if (result.success) {
+      addToast(t("dashboard.movieDeleted"), "success");
+    } else {
+      addToast(result.error, "error");
+    }
+    setSelectedMovie(null);
+  };
+
+  // Handle extract links
+  const handleExtractLinks = async (movie) => {
+    setExtractingId(movie.id);
+    const result = await extractLinks(movie.id, 5);
+    if (result.success) {
+      addToast(t("dashboard.linksExtracted"), "success");
+    } else {
+      addToast(result.error, "error");
+    }
+    setExtractingId(null);
+  };
+
+  // Open edit modal
+  const openEditModal = (movie) => {
+    setSelectedMovie(movie);
+    setIsEditModalOpen(true);
+  };
+
+  // Open delete dialog
+  const openDeleteDialog = (movie) => {
+    setSelectedMovie(movie);
+    setIsDeleteDialogOpen(true);
+  };
+
+  // Get localized movie name
+  const getMovieName = (movie) => {
+    if (language === "ar" && movie.name_ar) return movie.name_ar;
+    return movie.name;
+  };
+
+  if (authLoading || !authenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <LoadingSpinner size="lg" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen px-4 py-6 sm:py-8" dir={isRTL ? "rtl" : "ltr"}>
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8"
+        >
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-white">
+              {t("dashboard.title")}
+            </h1>
+            <p className="text-slate-400 mt-1">{t("dashboard.subtitle")}</p>
+          </div>
+
+          <button
+            onClick={() => setIsAddModalOpen(true)}
+            className="inline-flex items-center justify-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white font-medium rounded-xl hover:opacity-90 transition-opacity"
+          >
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 4v16m8-8H4"
+              />
+            </svg>
+            <span className="hidden sm:inline">{t("dashboard.addMovie")}</span>
+            <span className="sm:hidden">{t("add")}</span>
+          </button>
+        </motion.div>
+
+        {/* Stats */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-8"
+        >
+          <div className="glass rounded-xl p-4">
+            <p className="text-slate-400 text-sm">
+              {t("dashboard.totalMovies")}
+            </p>
+            <p className="text-2xl font-bold text-white mt-1">
+              {pagination.total}
+            </p>
+          </div>
+          <div className="glass rounded-xl p-4">
+            <p className="text-slate-400 text-sm">{t("dashboard.thisMonth")}</p>
+            <p className="text-2xl font-bold text-white mt-1">
+              {
+                movies.filter((m) => {
+                  const date = new Date(m.created_at);
+                  const now = new Date();
+                  return (
+                    date.getMonth() === now.getMonth() &&
+                    date.getFullYear() === now.getFullYear()
+                  );
+                }).length
+              }
+            </p>
+          </div>
+          <div className="glass rounded-xl p-4">
+            <p className="text-slate-400 text-sm">{t("dashboard.status")}</p>
+            <p className="text-lg font-semibold text-green-400 mt-1">
+              {t("dashboard.active")}
+            </p>
+          </div>
+          <div className="glass rounded-xl p-4">
+            <p className="text-slate-400 text-sm">{t("dashboard.role")}</p>
+            <p className="text-lg font-semibold text-purple-400 mt-1">
+              {t("dashboard.admin")}
+            </p>
+          </div>
+        </motion.div>
+
+        {/* Movies Table/List */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+          className="glass rounded-2xl overflow-hidden"
+        >
+          {/* Table Header */}
+          <div className="px-4 sm:px-6 py-4 border-b border-slate-700/50">
+            <h2 className="text-lg font-semibold text-white">
+              {t("dashboard.allMovies")}
+            </h2>
+          </div>
+
+          {moviesLoading ? (
+            <div className="py-12 flex items-center justify-center">
+              <LoadingSpinner />
+            </div>
+          ) : movies.length === 0 ? (
+            <div className="py-12 text-center">
+              <div className="w-16 h-16 mx-auto mb-4 bg-slate-800 rounded-full flex items-center justify-center">
+                <svg
+                  className="w-8 h-8 text-slate-600"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={1.5}
+                    d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"
+                  />
+                </svg>
+              </div>
+              <p className="text-slate-400 mb-4">{t("dashboard.noMovies")}</p>
+              <button
+                onClick={() => setIsAddModalOpen(true)}
+                className="text-purple-400 hover:text-purple-300 transition-colors"
+              >
+                {t("dashboard.addFirstMovie")}
+              </button>
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-700/50">
+              <AnimatePresence>
+                {movies.map((movie, index) => (
+                  <motion.div
+                    key={movie.id}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0, x: isRTL ? 20 : -20 }}
+                    transition={{ delay: index * 0.05 }}
+                    className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4 hover:bg-slate-800/50 transition-colors"
+                  >
+                    {/* Poster Thumbnail */}
+                    <div className="w-12 h-18 sm:w-16 sm:h-24 flex-shrink-0 rounded-lg overflow-hidden bg-slate-800">
+                      <img
+                        src={movie.poster_url}
+                        alt={getMovieName(movie)}
+                        onError={(e) =>
+                          (e.target.src = getPlaceholderImage(movie.name))
+                        }
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+
+                    {/* Info */}
+                    <div className="flex-1 min-w-0">
+                      <h3 className="text-white font-medium truncate">
+                        {getMovieName(movie)}
+                      </h3>
+                      <div className="flex items-center gap-2 mt-1">
+                        {movie.year && (
+                          <span className="text-slate-500 text-xs bg-slate-800 px-2 py-0.5 rounded">
+                            {movie.year}
+                          </span>
+                        )}
+                        {movie.quality && (
+                          <span className="text-purple-400 text-xs bg-purple-500/10 px-2 py-0.5 rounded">
+                            {movie.quality}
+                          </span>
+                        )}
+                        {movie.download_links?.length > 0 && (
+                          <span className="text-green-400 text-xs bg-green-500/10 px-2 py-0.5 rounded flex items-center gap-1">
+                            <svg
+                              className="w-3 h-3"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                              />
+                            </svg>
+                            {movie.download_links.length}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-slate-500 text-xs mt-1">
+                        {new Date(movie.created_at).toLocaleDateString(
+                          language === "ar" ? "ar-SA" : "en-US",
+                        )}
+                      </p>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex items-center gap-1 sm:gap-2">
+                      {/* Extract Links Button */}
+                      <button
+                        onClick={() => handleExtractLinks(movie)}
+                        disabled={extractingId === movie.id}
+                        className="p-2 text-slate-400 hover:text-green-400 hover:bg-green-500/10 rounded-lg transition-colors disabled:opacity-50"
+                        aria-label={t("movie.extractLinks")}
+                        title={t("movie.extractLinks")}
+                      >
+                        {extractingId === movie.id ? (
+                          <svg
+                            className="w-5 h-5 animate-spin"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                          >
+                            <circle
+                              className="opacity-25"
+                              cx="12"
+                              cy="12"
+                              r="10"
+                              stroke="currentColor"
+                              strokeWidth="4"
+                            />
+                            <path
+                              className="opacity-75"
+                              fill="currentColor"
+                              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                            />
+                          </svg>
+                        ) : (
+                          <svg
+                            className="w-5 h-5"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                            />
+                          </svg>
+                        )}
+                      </button>
+                      <button
+                        onClick={() => openEditModal(movie)}
+                        className="p-2 text-slate-400 hover:text-white hover:bg-slate-700 rounded-lg transition-colors"
+                        aria-label={`${t("edit")} ${getMovieName(movie)}`}
+                      >
+                        <svg
+                          className="w-5 h-5"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                          />
+                        </svg>
+                      </button>
+                      <button
+                        onClick={() => openDeleteDialog(movie)}
+                        className="p-2 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                        aria-label={`${t("delete")} ${getMovieName(movie)}`}
+                      >
+                        <svg
+                          className="w-5 h-5"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+            </div>
+          )}
+
+          {/* Pagination */}
+          {pagination.totalPages > 1 && (
+            <div className="px-4 sm:px-6 py-4 border-t border-slate-700/50 flex items-center justify-center gap-2">
+              <button
+                onClick={() => goToPage(pagination.page - 1)}
+                disabled={pagination.page === 1}
+                className="p-2 text-slate-400 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d={isRTL ? "M9 5l7 7-7 7" : "M15 19l-7-7 7-7"}
+                  />
+                </svg>
+              </button>
+              <span className="text-slate-400 text-sm">
+                {pagination.page} / {pagination.totalPages}
+              </span>
+              <button
+                onClick={() => goToPage(pagination.page + 1)}
+                disabled={pagination.page === pagination.totalPages}
+                className="p-2 text-slate-400 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d={isRTL ? "M15 19l-7-7 7-7" : "M9 5l7 7-7 7"}
+                  />
+                </svg>
+              </button>
+            </div>
+          )}
+        </motion.div>
+      </div>
+
+      {/* Add Movie Modal */}
+      <Modal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        title={t("form.addTitle")}
+        size="lg"
+      >
+        <MovieForm
+          onSubmit={handleAddMovie}
+          onCancel={() => setIsAddModalOpen(false)}
+          isLoading={isSubmitting}
+        />
+      </Modal>
+
+      {/* Edit Movie Modal */}
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => {
+          setIsEditModalOpen(false);
+          setSelectedMovie(null);
+        }}
+        title={t("form.editTitle")}
+        size="lg"
+      >
+        <MovieForm
+          movie={selectedMovie}
+          onSubmit={handleEditMovie}
+          onCancel={() => {
+            setIsEditModalOpen(false);
+            setSelectedMovie(null);
+          }}
+          isLoading={isSubmitting}
+        />
+      </Modal>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={isDeleteDialogOpen}
+        onClose={() => {
+          setIsDeleteDialogOpen(false);
+          setSelectedMovie(null);
+        }}
+        onConfirm={handleDeleteMovie}
+        title={t("dashboard.deleteConfirm")}
+        message={t("dashboard.deleteMessage").replace(
+          "{name}",
+          getMovieName(selectedMovie) || "",
+        )}
+        confirmLabel={t("delete")}
+        variant="danger"
+      />
+    </div>
+  );
+}
