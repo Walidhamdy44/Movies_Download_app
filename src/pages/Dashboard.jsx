@@ -46,7 +46,7 @@ export default function Dashboard() {
     }
   }, [authenticated, authLoading, navigate]);
 
-  // Handle add movie
+  // Handle add movie - then auto-extract download links
   const handleAddMovie = async (formData) => {
     setIsSubmitting(true);
 
@@ -54,6 +54,24 @@ export default function Dashboard() {
     if (result.success) {
       addToast(t("dashboard.movieAdded"), "success");
       setIsAddModalOpen(false);
+
+      // Auto-extract download links in background
+      if (result.movie?.id) {
+        addToast(
+          "Extracting download links... (this may take a few minutes)",
+          "info",
+        );
+        extractLinks(result.movie.id, 5).then((extractResult) => {
+          if (extractResult.success) {
+            addToast(t("dashboard.linksExtracted"), "success");
+          } else {
+            addToast(
+              "Links extraction failed: " + extractResult.error,
+              "error",
+            );
+          }
+        });
+      }
     } else {
       addToast(result.error, "error");
     }
