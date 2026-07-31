@@ -116,8 +116,9 @@ export default function Dashboard() {
 
   // Get localized movie name
   const getMovieName = (movie) => {
+    if (!movie) return "";
     if (language === "ar" && movie.name_ar) return movie.name_ar;
-    return movie.name;
+    return movie.name || "";
   };
 
   if (authLoading || !authenticated) {

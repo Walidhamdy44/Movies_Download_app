@@ -21,6 +21,7 @@ export const ENDPOINTS = {
 
   // Extraction
   EXTRACT_URL: "/extract",
+  EXTRACT_INFO: "/extract/info", // FAST - movie info only
 };
 
 // Token storage key

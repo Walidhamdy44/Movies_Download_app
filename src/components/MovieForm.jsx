@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
 import { useLanguage } from "../i18n/LanguageContext";
 import { isValidUrl } from "../utils/helpers";
+import { API_BASE_URL } from "../config/api";
 
 /**
- * Movie form component for adding/editing movies
- * Supports both English and Arabic content
+ * Movie form component - Paste URL and auto-fetch data
+ * Uses the FAST /extract/info endpoint (movie info only, no download links)
  */
 export default function MovieForm({
   movie = null,
@@ -13,7 +13,7 @@ export default function MovieForm({
   onCancel,
   isLoading = false,
 }) {
-  const { t, isRTL } = useLanguage();
+  const { isRTL } = useLanguage();
 
   const [formData, setFormData] = useState({
     name: "",
@@ -29,6 +29,8 @@ export default function MovieForm({
     description_ar: "",
   });
   const [errors, setErrors] = useState({});
+  const [isFetching, setIsFetching] = useState(false);
+  const [fetchStatus, setFetchStatus] = useState("");
 
   // Fill form when editing
   useEffect(() => {
@@ -57,27 +59,88 @@ export default function MovieForm({
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: "" }));
     }
+    setFetchStatus("");
+  };
+
+  // Fetch movie data from URL using Railway API (FAST endpoint - info only)
+  const handleFetchData = async () => {
+    if (!formData.movie_url.trim()) {
+      setErrors({ movie_url: "URL is required" });
+      return;
+    }
+    if (!isValidUrl(formData.movie_url)) {
+      setErrors({ movie_url: "Invalid URL" });
+      return;
+    }
+
+    setIsFetching(true);
+    setFetchStatus("⏳ Connecting to server...");
+
+    try {
+      // Use FAST /extract/info endpoint (movie info only, no download link processing)
+      const url = `${API_BASE_URL}/extract/info?url=${encodeURIComponent(formData.movie_url)}`;
+
+      setFetchStatus("⏳ Fetching movie info... (30-60 sec)");
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 120000); // 2 min timeout (fast endpoint)
+
+      const response = await fetch(url, {
+        method: "GET",
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Server error: ${response.status}`);
+      }
+
+      const result = await response.json();
+
+      if (result.success && result.movie) {
+        const movieInfo = result.movie;
+        setFormData((prev) => ({
+          ...prev,
+          name: movieInfo.title || prev.name,
+          year: movieInfo.year || prev.year,
+          quality: movieInfo.quality || prev.quality,
+          rating: movieInfo.rating || prev.rating,
+          poster_url: movieInfo.image || prev.poster_url,
+          duration: movieInfo.duration || prev.duration,
+          genres: movieInfo.genres?.length
+            ? movieInfo.genres.join(", ")
+            : prev.genres,
+        }));
+        setFetchStatus(
+          `✅ Movie data loaded! (${result.total_links} download links available)`,
+        );
+      } else {
+        setFetchStatus("⚠️ " + (result.message || "Could not extract data"));
+      }
+    } catch (err) {
+      console.error("Fetch error:", err);
+      if (err.name === "AbortError") {
+        setFetchStatus("❌ Timeout - try again or fill manually");
+      } else {
+        setFetchStatus("❌ " + (err.message || "Failed to fetch"));
+      }
+    } finally {
+      setIsFetching(false);
+    }
   };
 
   const validate = () => {
     const newErrors = {};
-
     if (!formData.name.trim()) {
-      newErrors.name = t("form.required");
+      newErrors.name = "Required";
     }
-
-    if (!formData.poster_url.trim()) {
-      newErrors.poster_url = t("form.required");
-    } else if (!isValidUrl(formData.poster_url)) {
-      newErrors.poster_url = "Invalid URL";
-    }
-
     if (!formData.movie_url.trim()) {
-      newErrors.movie_url = t("form.required");
+      newErrors.movie_url = "Required";
     } else if (!isValidUrl(formData.movie_url)) {
       newErrors.movie_url = "Invalid URL";
     }
-
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -85,7 +148,6 @@ export default function MovieForm({
   const handleSubmit = (e) => {
     e.preventDefault();
     if (validate()) {
-      // Convert genres string to array
       const submitData = {
         ...formData,
         genres: formData.genres
@@ -112,14 +174,92 @@ export default function MovieForm({
       className="space-y-4"
       dir={isRTL ? "rtl" : "ltr"}
     >
-      {/* Names - English and Arabic */}
+      {/* Movie URL with Fetch Button */}
+      <div>
+        <label
+          htmlFor="movie_url"
+          className="block text-sm font-medium text-slate-300 mb-1.5"
+        >
+          EgyDead URL *
+        </label>
+        <div className="flex gap-2">
+          <input
+            type="url"
+            id="movie_url"
+            name="movie_url"
+            value={formData.movie_url}
+            onChange={handleChange}
+            placeholder="https://tv10.egydead.live/movie/..."
+            className={`flex-1 ${inputClass("movie_url")}`}
+            dir="ltr"
+            disabled={isFetching}
+          />
+          <button
+            type="button"
+            onClick={handleFetchData}
+            disabled={isFetching || !formData.movie_url}
+            className="px-4 py-3 bg-gradient-to-r from-green-500 to-emerald-500 text-white font-medium rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center gap-2 whitespace-nowrap min-w-[100px] justify-center"
+          >
+            {isFetching ? (
+              <svg
+                className="w-5 h-5 animate-spin"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                />
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                />
+              </svg>
+            ) : (
+              <>
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                  />
+                </svg>
+                Fetch
+              </>
+            )}
+          </button>
+        </div>
+        {errors.movie_url && (
+          <p className="text-red-400 text-sm mt-1">{errors.movie_url}</p>
+        )}
+        {fetchStatus && (
+          <p
+            className={`text-sm mt-1 ${fetchStatus.startsWith("✅") ? "text-green-400" : fetchStatus.startsWith("❌") ? "text-red-400" : "text-yellow-400"}`}
+          >
+            {fetchStatus}
+          </p>
+        )}
+      </div>
+
+      {/* Movie Name */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label
             htmlFor="name"
             className="block text-sm font-medium text-slate-300 mb-1.5"
           >
-            {t("form.name")} *
+            Movie Name *
           </label>
           <input
             type="text"
@@ -127,18 +267,12 @@ export default function MovieForm({
             name="name"
             value={formData.name}
             onChange={handleChange}
-            placeholder="Movie Name"
+            placeholder="Spider-Man Far From Home"
             className={inputClass("name")}
             dir="ltr"
           />
           {errors.name && (
-            <motion.p
-              initial={{ opacity: 0, y: -5 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="text-red-400 text-sm mt-1"
-            >
-              {errors.name}
-            </motion.p>
+            <p className="text-red-400 text-sm mt-1">{errors.name}</p>
           )}
         </div>
         <div>
@@ -146,7 +280,7 @@ export default function MovieForm({
             htmlFor="name_ar"
             className="block text-sm font-medium text-slate-300 mb-1.5"
           >
-            {t("form.nameAr")}
+            Arabic Name
           </label>
           <input
             type="text"
@@ -154,7 +288,7 @@ export default function MovieForm({
             name="name_ar"
             value={formData.name_ar}
             onChange={handleChange}
-            placeholder="اسم الفيلم"
+            placeholder="سبايدرمان"
             className={inputClass("name_ar")}
             dir="rtl"
           />
@@ -167,7 +301,7 @@ export default function MovieForm({
           htmlFor="poster_url"
           className="block text-sm font-medium text-slate-300 mb-1.5"
         >
-          {t("form.posterUrl")} *
+          Poster URL
         </label>
         <input
           type="url"
@@ -175,58 +309,20 @@ export default function MovieForm({
           name="poster_url"
           value={formData.poster_url}
           onChange={handleChange}
-          placeholder="https://example.com/poster.jpg"
+          placeholder="https://image.tmdb.org/..."
           className={inputClass("poster_url")}
           dir="ltr"
         />
-        {errors.poster_url && (
-          <motion.p
-            initial={{ opacity: 0, y: -5 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-red-400 text-sm mt-1"
-          >
-            {errors.poster_url}
-          </motion.p>
-        )}
       </div>
 
-      {/* Movie URL */}
-      <div>
-        <label
-          htmlFor="movie_url"
-          className="block text-sm font-medium text-slate-300 mb-1.5"
-        >
-          {t("form.movieUrl")} *
-        </label>
-        <input
-          type="url"
-          id="movie_url"
-          name="movie_url"
-          value={formData.movie_url}
-          onChange={handleChange}
-          placeholder="https://egydead.live/movie/..."
-          className={inputClass("movie_url")}
-          dir="ltr"
-        />
-        {errors.movie_url && (
-          <motion.p
-            initial={{ opacity: 0, y: -5 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-red-400 text-sm mt-1"
-          >
-            {errors.movie_url}
-          </motion.p>
-        )}
-      </div>
-
-      {/* Year, Quality, Rating, Duration */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      {/* Year, Quality, Rating */}
+      <div className="grid grid-cols-3 gap-4">
         <div>
           <label
             htmlFor="year"
             className="block text-sm font-medium text-slate-300 mb-1.5"
           >
-            {t("form.year")}
+            Year
           </label>
           <input
             type="text"
@@ -234,9 +330,8 @@ export default function MovieForm({
             name="year"
             value={formData.year}
             onChange={handleChange}
-            placeholder="2024"
+            placeholder="2019"
             className={inputClass("year")}
-            dir="ltr"
           />
         </div>
         <div>
@@ -244,33 +339,24 @@ export default function MovieForm({
             htmlFor="quality"
             className="block text-sm font-medium text-slate-300 mb-1.5"
           >
-            {t("form.quality")}
+            Quality
           </label>
-          <select
+          <input
+            type="text"
             id="quality"
             name="quality"
             value={formData.quality}
             onChange={handleChange}
+            placeholder="1080p"
             className={inputClass("quality")}
-          >
-            <option value="">Select</option>
-            <option value="CAM">CAM</option>
-            <option value="HDCAM">HDCAM</option>
-            <option value="480p">480p</option>
-            <option value="720p">720p</option>
-            <option value="1080p">1080p</option>
-            <option value="4K">4K</option>
-            <option value="BluRay">BluRay</option>
-            <option value="WEB-DL">WEB-DL</option>
-          </select>
+          />
         </div>
-
         <div>
           <label
             htmlFor="rating"
             className="block text-sm font-medium text-slate-300 mb-1.5"
           >
-            {t("form.rating")}
+            Rating
           </label>
           <input
             type="text"
@@ -278,103 +364,22 @@ export default function MovieForm({
             name="rating"
             value={formData.rating}
             onChange={handleChange}
-            placeholder="8.5"
+            placeholder="7.5"
             className={inputClass("rating")}
-            dir="ltr"
-          />
-        </div>
-        <div>
-          <label
-            htmlFor="duration"
-            className="block text-sm font-medium text-slate-300 mb-1.5"
-          >
-            {t("form.duration")}
-          </label>
-          <input
-            type="text"
-            id="duration"
-            name="duration"
-            value={formData.duration}
-            onChange={handleChange}
-            placeholder="2h 15m"
-            className={inputClass("duration")}
-            dir="ltr"
           />
         </div>
       </div>
 
-      {/* Genres */}
-      <div>
-        <label
-          htmlFor="genres"
-          className="block text-sm font-medium text-slate-300 mb-1.5"
-        >
-          {t("form.genres")}
-        </label>
-        <input
-          type="text"
-          id="genres"
-          name="genres"
-          value={formData.genres}
-          onChange={handleChange}
-          placeholder="Action, Drama, Thriller"
-          className={inputClass("genres")}
-          dir="ltr"
-        />
-      </div>
-
-      {/* Descriptions */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label
-            htmlFor="description"
-            className="block text-sm font-medium text-slate-300 mb-1.5"
-          >
-            {t("form.description")}
-          </label>
-          <textarea
-            id="description"
-            name="description"
-            value={formData.description}
-            onChange={handleChange}
-            placeholder="Movie description in English..."
-            rows={3}
-            className={inputClass("description")}
-            dir="ltr"
-          />
-        </div>
-        <div>
-          <label
-            htmlFor="description_ar"
-            className="block text-sm font-medium text-slate-300 mb-1.5"
-          >
-            {t("form.descriptionAr")}
-          </label>
-          <textarea
-            id="description_ar"
-            name="description_ar"
-            value={formData.description_ar}
-            onChange={handleChange}
-            placeholder="وصف الفيلم بالعربية..."
-            rows={3}
-            className={inputClass("description_ar")}
-            dir="rtl"
-          />
-        </div>
-      </div>
-
-      {/* Preview */}
+      {/* Poster Preview */}
       {formData.poster_url && isValidUrl(formData.poster_url) && (
-        <div className="pt-2">
-          <p className="text-sm font-medium text-slate-300 mb-2">Preview</p>
-          <div className="w-24 h-36 rounded-lg overflow-hidden bg-slate-800">
-            <img
-              src={formData.poster_url}
-              alt="Preview"
-              className="w-full h-full object-cover"
-              onError={(e) => (e.target.style.display = "none")}
-            />
-          </div>
+        <div>
+          <p className="text-sm text-slate-400 mb-2">Poster Preview:</p>
+          <img
+            src={formData.poster_url}
+            alt="Poster"
+            className="w-24 h-36 object-cover rounded-lg bg-slate-800"
+            onError={(e) => (e.target.style.display = "none")}
+          />
         </div>
       )}
 
@@ -383,14 +388,14 @@ export default function MovieForm({
         <button
           type="button"
           onClick={onCancel}
-          disabled={isLoading}
+          disabled={isLoading || isFetching}
           className="flex-1 px-4 py-3 bg-slate-700 text-white font-medium rounded-xl hover:bg-slate-600 transition-colors disabled:opacity-50"
         >
-          {t("cancel")}
+          Cancel
         </button>
         <button
           type="submit"
-          disabled={isLoading}
+          disabled={isLoading || isFetching}
           className="flex-1 px-4 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white font-medium rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
         >
           {isLoading ? (
@@ -414,10 +419,10 @@ export default function MovieForm({
                   d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                 />
               </svg>
-              {t("loading")}
+              Saving...
             </>
           ) : (
-            t("save")
+            "Save Movie"
           )}
         </button>
       </div>
