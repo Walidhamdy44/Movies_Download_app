@@ -8,15 +8,31 @@ export function usePWA() {
   const [installPrompt, setInstallPrompt] = useState(null);
   const [isInstallable, setIsInstallable] = useState(false);
   const [isInstalled, setIsInstalled] = useState(false);
+  const [isIOS, setIsIOS] = useState(false);
 
   useEffect(() => {
-    // Check if already installed
-    if (window.matchMedia("(display-mode: standalone)").matches) {
+    // Check if already installed (standalone mode)
+    const isStandalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true;
+
+    if (isStandalone) {
       setIsInstalled(true);
       return;
     }
 
-    // Listen for the beforeinstallprompt event
+    // Check if iOS (needs manual install instructions)
+    const isIOSDevice =
+      /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    setIsIOS(isIOSDevice);
+
+    // On iOS, show installable if not in standalone mode
+    if (isIOSDevice) {
+      setIsInstallable(true);
+      return;
+    }
+
+    // Listen for the beforeinstallprompt event (Chrome/Edge/Samsung)
     const handleBeforeInstall = (e) => {
       e.preventDefault();
       setInstallPrompt(e);
@@ -63,6 +79,7 @@ export function usePWA() {
   return {
     isInstallable,
     isInstalled,
+    isIOS,
     promptInstall,
   };
 }
