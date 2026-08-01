@@ -5,7 +5,7 @@
 export const translations = {
   en: {
     // Common
-    appName: "Movie Hub",
+    appName: "AnyMovie",
     loading: "Loading...",
     save: "Save",
     cancel: "Cancel",
@@ -30,9 +30,9 @@ export const translations = {
 
     // Home page
     home: {
-      welcome: "Welcome to",
+      welcome: "Stream & Download",
       subtitle:
-        "Your personal movie library. Browse and download your favorite movies.",
+        "Unlimited movies at your fingertips. Watch online or download for free.",
       searchPlaceholder: "Search movies...",
       allMovies: "All Movies",
       searchResults: "Search Results",
@@ -64,6 +64,8 @@ export const translations = {
       backToHome: "Back to Home",
       cannotEmbed:
         "This video cannot be embedded. Click the button below to watch it on the original website.",
+      videoBlocked: "Video blocked by CDN",
+      useDirectLink: "Use the direct download link below",
     },
 
     // Auth
@@ -71,7 +73,7 @@ export const translations = {
       loginTitle: "Welcome Back",
       loginSubtitle: "Sign in to access your dashboard",
       registerTitle: "Create Account",
-      registerSubtitle: "Join Movie Hub today",
+      registerSubtitle: "Join AnyMovie today",
       email: "Email",
       password: "Password",
       username: "Username",
@@ -150,11 +152,17 @@ export const translations = {
       ar: "العربية",
       switchTo: "Switch to",
     },
+
+    // Footer
+    footer: {
+      rights: "All rights reserved",
+      disclaimer: "For educational purposes only",
+    },
   },
 
   ar: {
     // Common
-    appName: "موفي هب",
+    appName: "أني موفي",
     loading: "جاري التحميل...",
     save: "حفظ",
     cancel: "إلغاء",
@@ -179,8 +187,8 @@ export const translations = {
 
     // Home page
     home: {
-      welcome: "مرحباً بك في",
-      subtitle: "مكتبتك الشخصية للأفلام. تصفح وحمّل أفلامك المفضلة.",
+      welcome: "شاهد وحمّل",
+      subtitle: "أفلام بلا حدود في متناول يدك. شاهد أونلاين أو حمّل مجاناً.",
       searchPlaceholder: "ابحث عن فيلم...",
       allMovies: "جميع الأفلام",
       searchResults: "نتائج البحث",
@@ -212,6 +220,8 @@ export const translations = {
       backToHome: "العودة للرئيسية",
       cannotEmbed:
         "لا يمكن تضمين هذا الفيديو. اضغط على الزر أدناه لمشاهدته في الموقع الأصلي.",
+      videoBlocked: "الفيديو محجوب من السيرفر",
+      useDirectLink: "استخدم رابط التحميل المباشر أدناه",
     },
 
     // Auth
@@ -219,7 +229,7 @@ export const translations = {
       loginTitle: "مرحباً بعودتك",
       loginSubtitle: "سجل دخولك للوصول إلى لوحة التحكم",
       registerTitle: "إنشاء حساب",
-      registerSubtitle: "انضم إلى موفي هب اليوم",
+      registerSubtitle: "انضم إلى أني موفي اليوم",
       email: "البريد الإلكتروني",
       password: "كلمة المرور",
       username: "اسم المستخدم",
@@ -297,6 +307,12 @@ export const translations = {
       en: "English",
       ar: "العربية",
       switchTo: "تبديل إلى",
+    },
+
+    // Footer
+    footer: {
+      rights: "جميع الحقوق محفوظة",
+      disclaimer: "للأغراض التعليمية فقط",
     },
   },
 };

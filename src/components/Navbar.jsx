@@ -45,20 +45,45 @@ export default function Navbar() {
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2 group">
             <motion.div
-              whileHover={{ rotate: isRTL ? 10 : -10 }}
-              className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg flex items-center justify-center"
+              whileHover={{ scale: 1.05 }}
+              className="relative w-9 h-9 sm:w-11 sm:h-11"
             >
-              <svg
-                className="w-5 h-5 sm:w-6 sm:h-6 text-white"
-                fill="currentColor"
-                viewBox="0 0 20 20"
-              >
-                <path d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm3 2h6v4H7V5zm8 8v2h-2v-2h2zm-2-2h2v-2h-2v2zm-4 4h-2v-2h2v2zm0-4h-2v-2h2v2zM5 9V5h2v4H5zm0 2h2v2H5v-2zm0 4h2v2H5v-2z" />
+              {/* Play button triangle inside film reel */}
+              <svg viewBox="0 0 48 48" className="w-full h-full">
+                {/* Outer ring gradient */}
+                <defs>
+                  <linearGradient
+                    id="logoGradient"
+                    x1="0%"
+                    y1="0%"
+                    x2="100%"
+                    y2="100%"
+                  >
+                    <stop offset="0%" stopColor="#a855f7" />
+                    <stop offset="100%" stopColor="#ec4899" />
+                  </linearGradient>
+                </defs>
+                {/* Film reel circle */}
+                <circle cx="24" cy="24" r="22" fill="url(#logoGradient)" />
+                {/* Inner dark circle */}
+                <circle cx="24" cy="24" r="17" fill="#0f172a" />
+                {/* Play triangle */}
+                <path d="M20 15 L20 33 L35 24 Z" fill="url(#logoGradient)" />
+                {/* Film perforations */}
+                <circle cx="24" cy="5" r="2" fill="#0f172a" />
+                <circle cx="24" cy="43" r="2" fill="#0f172a" />
+                <circle cx="5" cy="24" r="2" fill="#0f172a" />
+                <circle cx="43" cy="24" r="2" fill="#0f172a" />
               </svg>
             </motion.div>
-            <span className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-              {t("appName")}
-            </span>
+            <div className="flex flex-col">
+              <span className="text-lg sm:text-xl font-bold text-white leading-tight">
+                Any
+                <span className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+                  Movie
+                </span>
+              </span>
+            </div>
           </Link>
 
           {/* Desktop Navigation */}

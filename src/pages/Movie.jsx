@@ -290,59 +290,95 @@ export default function Movie() {
               )}
 
               {/* Player or Watch Button */}
-              {canEmbed ? (
-                <div className="relative aspect-video rounded-2xl overflow-hidden bg-slate-800 shadow-2xl">
-                  {!playerLoaded && (
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <LoadingSpinner size="lg" />
+              {(() => {
+                // Find first direct link for video player
+                const directLink = movie.download_links?.find(
+                  (link) => link.is_direct,
+                );
+                const directVideoUrl = directLink?.direct_link;
+
+                if (directVideoUrl) {
+                  // We have a direct video link - show video player
+                  return (
+                    <div className="relative aspect-video rounded-2xl overflow-hidden bg-black shadow-2xl">
+                      {!playerLoaded && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-slate-900">
+                          <LoadingSpinner size="lg" />
+                        </div>
+                      )}
+                      <video
+                        src={directVideoUrl}
+                        controls
+                        autoPlay={false}
+                        onLoadedData={() => setPlayerLoaded(true)}
+                        onError={() => setPlayerLoaded(true)}
+                        className="w-full h-full"
+                        poster={movie.poster_url}
+                      >
+                        Your browser does not support the video tag.
+                      </video>
                     </div>
-                  )}
-                  <iframe
-                    src={embedUrl}
-                    title={movieName}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    onLoad={() => setPlayerLoaded(true)}
-                    className={`w-full h-full transition-opacity duration-300 ${playerLoaded ? "opacity-100" : "opacity-0"}`}
-                  />
-                </div>
-              ) : (
-                <div className="relative aspect-video rounded-2xl overflow-hidden bg-slate-800 shadow-2xl flex flex-col items-center justify-center p-6 text-center">
-                  <div className="w-16 h-16 bg-slate-700 rounded-full flex items-center justify-center mb-4">
-                    <svg
-                      className="w-8 h-8 text-slate-400"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                  );
+                } else if (canEmbed) {
+                  // Can embed via iframe
+                  return (
+                    <div className="relative aspect-video rounded-2xl overflow-hidden bg-slate-800 shadow-2xl">
+                      {!playerLoaded && (
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <LoadingSpinner size="lg" />
+                        </div>
+                      )}
+                      <iframe
+                        src={embedUrl}
+                        title={movieName}
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        onLoad={() => setPlayerLoaded(true)}
+                        className={`w-full h-full transition-opacity duration-300 ${playerLoaded ? "opacity-100" : "opacity-0"}`}
                       />
-                    </svg>
-                  </div>
-                  <p className="text-slate-400 mb-4 max-w-md">
-                    {t("movie.cannotEmbed")}
-                  </p>
-                  <a
-                    href={movie.movie_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white font-medium rounded-xl hover:opacity-90 transition-opacity"
-                  >
-                    <svg
-                      className="w-5 h-5"
-                      fill="currentColor"
-                      viewBox="0 0 20 20"
-                    >
-                      <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
-                    </svg>
-                    {t("movie.watchNow")}
-                  </a>
-                </div>
-              )}
+                    </div>
+                  );
+                } else {
+                  // No direct link and can't embed - show watch button
+                  return (
+                    <div className="relative aspect-video rounded-2xl overflow-hidden bg-slate-800 shadow-2xl flex flex-col items-center justify-center p-6 text-center">
+                      <div className="w-16 h-16 bg-slate-700 rounded-full flex items-center justify-center mb-4">
+                        <svg
+                          className="w-8 h-8 text-slate-400"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                          />
+                        </svg>
+                      </div>
+                      <p className="text-slate-400 mb-4 max-w-md">
+                        {t("movie.cannotEmbed")}
+                      </p>
+                      <a
+                        href={movie.movie_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white font-medium rounded-xl hover:opacity-90 transition-opacity"
+                      >
+                        <svg
+                          className="w-5 h-5"
+                          fill="currentColor"
+                          viewBox="0 0 20 20"
+                        >
+                          <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+                        </svg>
+                        {t("movie.watchNow")}
+                      </a>
+                    </div>
+                  );
+                }
+              })()}
 
               {/* Download Links Section - Beautiful UI */}
               <div className="glass rounded-2xl overflow-hidden">

@@ -12,9 +12,9 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["favicon.svg", "icons/icon.svg"],
       manifest: {
-        name: "Movie Hub",
-        short_name: "MovieHub",
-        description: "Your personal movie library",
+        name: "AnyMovie - Stream & Download",
+        short_name: "AnyMovie",
+        description: "Stream and download movies for free",
         theme_color: "#0f172a",
         background_color: "#0f172a",
         display: "standalone",
@@ -22,6 +22,12 @@ export default defineConfig({
         scope: "/",
         start_url: "/",
         icons: [
+          {
+            src: "/icons/icon.svg",
+            sizes: "any",
+            type: "image/svg+xml",
+            purpose: "any",
+          },
           {
             src: "/icons/icon-192.png",
             sizes: "192x192",

@@ -1,14 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#8b5cf6;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#ec4899;stop-opacity:1" />
+    <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a855f7" />
+      <stop offset="100%" stop-color="#ec4899" />
     </linearGradient>
   </defs>
-  <rect width="100" height="100" rx="20" fill="url(#grad)"/>
-  <path d="M25 20h50v12H25zM25 40h50v48H25z" fill="white" opacity="0.9"/>
-  <rect x="30" y="45" width="15" height="12" fill="#8b5cf6"/>
-  <rect x="55" y="45" width="15" height="12" fill="#8b5cf6"/>
-  <rect x="30" y="62" width="15" height="12" fill="#8b5cf6"/>
-  <rect x="55" y="62" width="15" height="12" fill="#8b5cf6"/>
+  <!-- Film reel circle -->
+  <circle cx="24" cy="24" r="22" fill="url(#logoGrad)" />
+  <!-- Inner dark circle -->
+  <circle cx="24" cy="24" r="17" fill="#0f172a" />
+  <!-- Play triangle -->
+  <path d="M20 15 L20 33 L35 24 Z" fill="url(#logoGrad)" />
+  <!-- Film perforations -->
+  <circle cx="24" cy="5" r="2" fill="#0f172a" />
+  <circle cx="24" cy="43" r="2" fill="#0f172a" />
+  <circle cx="5" cy="24" r="2" fill="#0f172a" />
+  <circle cx="43" cy="24" r="2" fill="#0f172a" />
 </svg>
