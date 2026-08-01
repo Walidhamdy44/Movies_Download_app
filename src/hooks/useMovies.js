@@ -104,7 +104,7 @@ export function useMovies() {
   }, []);
 
   // Extract download links
-  const extractLinks = useCallback(async (id, limit = 5) => {
+  const extractLinks = useCallback(async (id, limit = 10) => {
     try {
       const updated = await api.extractMovieLinks(id, limit);
       setMovies((prev) => prev.map((m) => (m.id === id ? updated : m)));
@@ -114,6 +114,34 @@ export function useMovies() {
       return {
         success: false,
         error: err.message || "Failed to extract links",
+      };
+    }
+  }, []);
+
+  // Bulk create movies
+  const bulkCreate = useCallback(async (urls, autoExtract = true) => {
+    try {
+      const result = await api.bulkCreateMovies(urls, autoExtract);
+      return { success: true, ...result };
+    } catch (err) {
+      console.error("Bulk create error:", err);
+      return {
+        success: false,
+        error: err.message || "Failed to start bulk upload",
+      };
+    }
+  }, []);
+
+  // Get bulk job status
+  const getBulkJobStatus = useCallback(async (jobId) => {
+    try {
+      const status = await api.getBulkJobStatus(jobId);
+      return { success: true, ...status };
+    } catch (err) {
+      console.error("Get bulk job status error:", err);
+      return {
+        success: false,
+        error: err.message || "Failed to get job status",
       };
     }
   }, []);
@@ -141,6 +169,8 @@ export function useMovies() {
     update,
     remove,
     extractLinks,
+    bulkCreate,
+    getBulkJobStatus,
     getById,
   };
 }

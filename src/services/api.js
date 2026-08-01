@@ -169,13 +169,30 @@ class ApiService {
     return this.delete(ENDPOINTS.MOVIE(id));
   }
 
-  async extractMovieLinks(id, limit = 5) {
+  async extractMovieLinks(id, limit = 10) {
     return this.post(`${ENDPOINTS.MOVIE(id)}/extract?limit=${limit}`);
+  }
+
+  // ============== Bulk Operations ==============
+
+  async bulkCreateMovies(urls, autoExtract = true) {
+    return this.post(`${ENDPOINTS.MOVIES}/bulk`, {
+      urls,
+      auto_extract: autoExtract,
+    });
+  }
+
+  async getBulkJobStatus(jobId) {
+    return this.get(`${ENDPOINTS.MOVIES}/bulk/${jobId}`);
+  }
+
+  async listBulkJobs() {
+    return this.get(`${ENDPOINTS.MOVIES}/bulk`);
   }
 
   // ============== Extraction ==============
 
-  async extractFromUrl(url, limit = 5) {
+  async extractFromUrl(url, limit = 10) {
     return this.get(ENDPOINTS.EXTRACT_URL, { url, limit });
   }
 }
