@@ -30,9 +30,7 @@ export default function Navbar() {
 
   const navLinks = [
     { to: "/", label: t("nav.home") },
-    ...(authenticated && isAdmin
-      ? [{ to: "/dashboard", label: t("nav.dashboard") }]
-      : []),
+    ...(authenticated ? [{ to: "/dashboard", label: t("nav.dashboard") }] : []),
     ...(!authenticated ? [{ to: "/admin", label: t("nav.login") }] : []),
   ];
 

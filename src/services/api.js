@@ -192,8 +192,25 @@ class ApiService {
 
   // ============== Extraction ==============
 
-  async extractFromUrl(url, limit = 10) {
-    return this.get(ENDPOINTS.EXTRACT_URL, { url, limit });
+  async extractFromUrl(url, limit = 10, includeWatchServers = false) {
+    return this.get(ENDPOINTS.EXTRACT_URL, {
+      url,
+      limit,
+      include_watch_servers: includeWatchServers,
+    });
+  }
+
+  async extractInfoFromUrl(url) {
+    // Use the unified /extract/info endpoint - auto-detects website type
+    return this.get("/extract/info", { url });
+  }
+
+  // Wecima-specific extraction (also works via /extract with auto-detection)
+  async extractWecima(url, limit = null, includeWatchServers = false) {
+    const params = { url };
+    if (limit) params.limit = limit;
+    if (includeWatchServers) params.include_watch_servers = true;
+    return this.get("/extract/wecima", params);
   }
 }
 

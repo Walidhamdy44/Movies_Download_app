@@ -63,14 +63,14 @@ export default function Modal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ duration: 0.2 }}
-            className={`relative w-full ${sizes[size]} glass rounded-2xl shadow-2xl`}
+            className={`relative w-full ${sizes[size]} glass rounded-2xl shadow-2xl max-h-[90vh] flex flex-col`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="modal-title"
             dir={isRTL ? "rtl" : "ltr"}
           >
             {/* Header */}
-            <div className="flex items-center justify-between p-4 sm:p-6 border-b border-slate-700/50">
+            <div className="flex items-center justify-between p-4 sm:p-6 border-b border-slate-700/50 flex-shrink-0">
               <h2
                 id="modal-title"
                 className="text-lg sm:text-xl font-semibold text-white"
@@ -98,8 +98,8 @@ export default function Modal({
               </button>
             </div>
 
-            {/* Content */}
-            <div className="p-4 sm:p-6">{children}</div>
+            {/* Content - Scrollable */}
+            <div className="p-4 sm:p-6 overflow-y-auto flex-1">{children}</div>
           </motion.div>
         </div>
       )}

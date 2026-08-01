@@ -4,7 +4,19 @@ import { isValidUrl } from "../utils/helpers";
 import { API_BASE_URL } from "../config/api";
 
 /**
+ * Detect website type from URL
+ */
+function detectWebsiteType(url) {
+  if (!url) return null;
+  const lowerUrl = url.toLowerCase();
+  if (lowerUrl.includes("wecima")) return "wecima";
+  if (lowerUrl.includes("egydead")) return "egydead";
+  return "unknown";
+}
+
+/**
  * Movie form component - Paste URL and auto-fetch data
+ * Supports both EgyDead and Wecima URLs
  * Uses the FAST /extract/info endpoint (movie info only, no download links)
  */
 export default function MovieForm({
@@ -27,10 +39,12 @@ export default function MovieForm({
     genres: "",
     description: "",
     description_ar: "",
+    download_links: [],
   });
   const [errors, setErrors] = useState({});
   const [isFetching, setIsFetching] = useState(false);
   const [fetchStatus, setFetchStatus] = useState("");
+  const [detectedSite, setDetectedSite] = useState(null);
 
   // Fill form when editing
   useEffect(() => {
@@ -49,7 +63,9 @@ export default function MovieForm({
           : movie.genres || "",
         description: movie.description || "",
         description_ar: movie.description_ar || "",
+        download_links: movie.download_links || [],
       });
+      setDetectedSite(detectWebsiteType(movie.movie_url));
     }
   }, [movie]);
 
@@ -60,9 +76,15 @@ export default function MovieForm({
       setErrors((prev) => ({ ...prev, [name]: "" }));
     }
     setFetchStatus("");
+
+    // Auto-detect site when URL changes
+    if (name === "movie_url") {
+      setDetectedSite(detectWebsiteType(value));
+    }
   };
 
   // Fetch movie data from URL using Railway API (FAST endpoint - info only)
+  // Auto-detects website type (egydead vs wecima)
   const handleFetchData = async () => {
     if (!formData.movie_url.trim()) {
       setErrors({ movie_url: "URL is required" });
@@ -74,16 +96,25 @@ export default function MovieForm({
     }
 
     setIsFetching(true);
-    setFetchStatus("⏳ Connecting to server...");
+    const siteType = detectWebsiteType(formData.movie_url);
+    setDetectedSite(siteType);
+
+    const siteLabel =
+      siteType === "wecima"
+        ? "Wecima"
+        : siteType === "egydead"
+          ? "EgyDead"
+          : "Unknown site";
+    setFetchStatus(`⏳ Connecting to server... (${siteLabel})`);
 
     try {
-      // Use FAST /extract/info endpoint (movie info only, no download link processing)
+      // Use FAST /extract/info endpoint - it auto-detects the website type
       const url = `${API_BASE_URL}/extract/info?url=${encodeURIComponent(formData.movie_url)}`;
 
-      setFetchStatus("⏳ Fetching movie info... (30-60 sec)");
+      setFetchStatus(`⏳ Fetching movie info... (30-60 sec)`);
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 120000); // 2 min timeout (fast endpoint)
+      const timeoutId = setTimeout(() => controller.abort(), 120000); // 2 min timeout
 
       const response = await fetch(url, {
         method: "GET",
@@ -101,6 +132,10 @@ export default function MovieForm({
 
       if (result.success && result.movie) {
         const movieInfo = result.movie;
+
+        // For wecima, download links are already decoded and included
+        const downloadLinks = result.download_links || [];
+
         setFormData((prev) => ({
           ...prev,
           name: movieInfo.title || prev.name,
@@ -112,10 +147,16 @@ export default function MovieForm({
           genres: movieInfo.genres?.length
             ? movieInfo.genres.join(", ")
             : prev.genres,
+          download_links:
+            downloadLinks.length > 0 ? downloadLinks : prev.download_links,
         }));
-        setFetchStatus(
-          `✅ Movie data loaded! (${result.total_links} download links available)`,
-        );
+
+        const linksMsg =
+          downloadLinks.length > 0
+            ? `${downloadLinks.length} download links ready`
+            : `${result.total_links} download links available`;
+
+        setFetchStatus(`✅ Movie data loaded! (${linksMsg})`);
       } else {
         setFetchStatus("⚠️ " + (result.message || "Could not extract data"));
       }
@@ -168,6 +209,18 @@ export default function MovieForm({
         : "border-slate-700 focus:border-purple-500 focus:ring-purple-500/20"
     }`;
 
+  // Get placeholder and label based on detected site
+  const getUrlPlaceholder = () => {
+    if (detectedSite === "wecima") return "https://wecima.cx/watch/...";
+    return "https://tv10.egydead.live/movie/...";
+  };
+
+  const getUrlLabel = () => {
+    if (detectedSite === "wecima") return "Wecima URL *";
+    if (detectedSite === "egydead") return "EgyDead URL *";
+    return "Movie URL * (EgyDead or Wecima)";
+  };
+
   return (
     <form
       onSubmit={handleSubmit}
@@ -180,7 +233,20 @@ export default function MovieForm({
           htmlFor="movie_url"
           className="block text-sm font-medium text-slate-300 mb-1.5"
         >
-          EgyDead URL *
+          {getUrlLabel()}
+          {detectedSite && (
+            <span
+              className={`ml-2 px-2 py-0.5 text-xs rounded-full ${
+                detectedSite === "wecima"
+                  ? "bg-blue-500/20 text-blue-400"
+                  : detectedSite === "egydead"
+                    ? "bg-purple-500/20 text-purple-400"
+                    : "bg-gray-500/20 text-gray-400"
+              }`}
+            >
+              {detectedSite}
+            </span>
+          )}
         </label>
         <div className="flex gap-2">
           <input
@@ -189,7 +255,7 @@ export default function MovieForm({
             name="movie_url"
             value={formData.movie_url}
             onChange={handleChange}
-            placeholder="https://tv10.egydead.live/movie/..."
+            placeholder={getUrlPlaceholder()}
             className={`flex-1 ${inputClass("movie_url")}`}
             dir="ltr"
             disabled={isFetching}
@@ -250,7 +316,34 @@ export default function MovieForm({
             {fetchStatus}
           </p>
         )}
+        <p className="text-xs text-slate-500 mt-1">
+          Supports: EgyDead (tv10.egydead.live) and Wecima (wecima.cx)
+        </p>
       </div>
+
+      {/* Download Links Preview (for wecima) */}
+      {formData.download_links && formData.download_links.length > 0 && (
+        <div className="bg-slate-800/30 rounded-xl p-3 border border-slate-700">
+          <p className="text-sm font-medium text-slate-300 mb-2">
+            📥 {formData.download_links.length} Download Links Ready
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {formData.download_links.slice(0, 5).map((link, idx) => (
+              <span
+                key={idx}
+                className="px-2 py-1 bg-slate-700/50 rounded text-xs text-slate-400"
+              >
+                {link.host} {link.quality && `(${link.quality})`}
+              </span>
+            ))}
+            {formData.download_links.length > 5 && (
+              <span className="px-2 py-1 text-xs text-slate-500">
+                +{formData.download_links.length - 5} more
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Movie Name */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
