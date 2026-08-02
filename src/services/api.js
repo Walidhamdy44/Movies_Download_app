@@ -190,6 +190,12 @@ class ApiService {
     return this.get(`${ENDPOINTS.MOVIES}/bulk`);
   }
 
+  async bulkDeleteMovies(movieIds) {
+    return this.post(`${ENDPOINTS.MOVIES}/bulk-delete`, {
+      movie_ids: movieIds,
+    });
+  }
+
   // ============== Extraction ==============
 
   async extractFromUrl(url, limit = 10, includeWatchServers = false) {

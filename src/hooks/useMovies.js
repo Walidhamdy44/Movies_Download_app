@@ -146,6 +146,22 @@ export function useMovies() {
     }
   }, []);
 
+  // Bulk delete movies
+  const bulkDelete = useCallback(async (movieIds) => {
+    try {
+      const result = await api.bulkDeleteMovies(movieIds);
+      // Remove deleted movies from local state
+      setMovies((prev) => prev.filter((m) => !movieIds.includes(m.id)));
+      return { success: true, ...result };
+    } catch (err) {
+      console.error("Bulk delete error:", err);
+      return {
+        success: false,
+        error: err.message || "Failed to delete movies",
+      };
+    }
+  }, []);
+
   // Get single movie
   const getById = useCallback(async (id) => {
     try {
@@ -170,6 +186,7 @@ export function useMovies() {
     remove,
     extractLinks,
     bulkCreate,
+    bulkDelete,
     getBulkJobStatus,
     getById,
   };
