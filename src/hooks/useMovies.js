@@ -1,9 +1,64 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import api from "../services/api";
+
+// Cache keys
+const CACHE_KEY = "moviehub_cache";
+const CACHE_EXPIRY = 5 * 60 * 1000; // 5 minutes
+
+/**
+ * Get cached data from sessionStorage
+ */
+function getCache() {
+  try {
+    const cached = sessionStorage.getItem(CACHE_KEY);
+    if (!cached) return null;
+
+    const data = JSON.parse(cached);
+    const now = Date.now();
+
+    // Check if cache is expired
+    if (now - data.timestamp > CACHE_EXPIRY) {
+      sessionStorage.removeItem(CACHE_KEY);
+      return null;
+    }
+
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Save data to cache
+ */
+function setCache(data) {
+  try {
+    sessionStorage.setItem(
+      CACHE_KEY,
+      JSON.stringify({
+        ...data,
+        timestamp: Date.now(),
+      }),
+    );
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+/**
+ * Clear the cache
+ */
+function clearCache() {
+  try {
+    sessionStorage.removeItem(CACHE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 /**
  * Custom hook for managing movies with Backend API
- * Provides CRUD operations, search, and pagination
+ * Provides CRUD operations, search, and pagination with caching
  */
 export function useMovies() {
   const [movies, setMovies] = useState([]);
@@ -15,10 +70,14 @@ export function useMovies() {
     total: 0,
     totalPages: 1,
   });
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Track if initial load is done
+  const initialLoadDone = useRef(false);
 
   // Fetch movies from API
   const fetchMovies = useCallback(
-    async (page = 1, search = "") => {
+    async (page = 1, search = "", skipCache = false) => {
       setLoading(true);
       setError(null);
 
@@ -31,6 +90,19 @@ export function useMovies() {
           total: data.total,
           totalPages: data.total_pages,
         });
+        setSearchQuery(search);
+
+        // Save to cache
+        setCache({
+          movies: data.movies,
+          pagination: {
+            page: data.page,
+            perPage: data.per_page,
+            total: data.total,
+            totalPages: data.total_pages,
+          },
+          searchQuery: search,
+        });
       } catch (err) {
         setError(err.message || "Failed to load movies");
         console.error("Fetch movies error:", err);
@@ -41,19 +113,34 @@ export function useMovies() {
     [pagination.perPage],
   );
 
-  // Initial load
+  // Initial load - check cache first
   useEffect(() => {
-    fetchMovies();
-  }, []);
+    if (initialLoadDone.current) return;
+    initialLoadDone.current = true;
 
-  // Refresh movies
+    const cached = getCache();
+    if (cached && cached.movies && cached.pagination) {
+      // Restore from cache
+      setMovies(cached.movies);
+      setPagination(cached.pagination);
+      setSearchQuery(cached.searchQuery || "");
+      setLoading(false);
+    } else {
+      // Fetch fresh data
+      fetchMovies();
+    }
+  }, [fetchMovies]);
+
+  // Refresh movies (clears cache)
   const refresh = useCallback(() => {
-    fetchMovies(pagination.page);
-  }, [fetchMovies, pagination.page]);
+    clearCache();
+    fetchMovies(pagination.page, searchQuery);
+  }, [fetchMovies, pagination.page, searchQuery]);
 
   // Search movies
   const search = useCallback(
     (query) => {
+      setSearchQuery(query);
       return fetchMovies(1, query);
     },
     [fetchMovies],
@@ -62,9 +149,9 @@ export function useMovies() {
   // Change page
   const goToPage = useCallback(
     (page) => {
-      fetchMovies(page);
+      fetchMovies(page, searchQuery);
     },
-    [fetchMovies],
+    [fetchMovies, searchQuery],
   );
 
   // Add a new movie
@@ -72,6 +159,7 @@ export function useMovies() {
     try {
       const newMovie = await api.createMovie(movieData);
       setMovies((prev) => [newMovie, ...prev]);
+      clearCache(); // Invalidate cache
       return { success: true, movie: newMovie };
     } catch (err) {
       console.error("Add movie error:", err);
@@ -84,6 +172,7 @@ export function useMovies() {
     try {
       const updated = await api.updateMovie(id, updates);
       setMovies((prev) => prev.map((m) => (m.id === id ? updated : m)));
+      clearCache(); // Invalidate cache
       return { success: true, movie: updated };
     } catch (err) {
       console.error("Update movie error:", err);
@@ -96,6 +185,7 @@ export function useMovies() {
     try {
       await api.deleteMovie(id);
       setMovies((prev) => prev.filter((m) => m.id !== id));
+      clearCache(); // Invalidate cache
       return { success: true };
     } catch (err) {
       console.error("Delete movie error:", err);
@@ -108,6 +198,7 @@ export function useMovies() {
     try {
       const updated = await api.extractMovieLinks(id, limit);
       setMovies((prev) => prev.map((m) => (m.id === id ? updated : m)));
+      clearCache(); // Invalidate cache
       return { success: true, movie: updated };
     } catch (err) {
       console.error("Extract links error:", err);
@@ -118,10 +209,27 @@ export function useMovies() {
     }
   }, []);
 
+  // Refresh a specific download link (for expired CDN links)
+  const refreshLink = useCallback(async (id, linkIndex) => {
+    try {
+      const updated = await api.refreshMovieLink(id, linkIndex);
+      setMovies((prev) => prev.map((m) => (m.id === id ? updated : m)));
+      clearCache(); // Invalidate cache
+      return { success: true, movie: updated };
+    } catch (err) {
+      console.error("Refresh link error:", err);
+      return {
+        success: false,
+        error: err.message || "Failed to refresh link",
+      };
+    }
+  }, []);
+
   // Bulk create movies
   const bulkCreate = useCallback(async (urls, autoExtract = true) => {
     try {
       const result = await api.bulkCreateMovies(urls, autoExtract);
+      clearCache(); // Invalidate cache
       return { success: true, ...result };
     } catch (err) {
       console.error("Bulk create error:", err);
@@ -152,6 +260,7 @@ export function useMovies() {
       const result = await api.bulkDeleteMovies(movieIds);
       // Remove deleted movies from local state
       setMovies((prev) => prev.filter((m) => !movieIds.includes(m.id)));
+      clearCache(); // Invalidate cache
       return { success: true, ...result };
     } catch (err) {
       console.error("Bulk delete error:", err);
@@ -178,6 +287,7 @@ export function useMovies() {
     loading,
     error,
     pagination,
+    searchQuery,
     refresh,
     search,
     goToPage,
@@ -185,10 +295,12 @@ export function useMovies() {
     update,
     remove,
     extractLinks,
+    refreshLink,
     bulkCreate,
     bulkDelete,
     getBulkJobStatus,
     getById,
+    clearCache,
   };
 }
 

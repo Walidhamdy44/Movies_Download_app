@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { useMovies } from "../hooks/useMovies";
 import { useLanguage } from "../i18n/LanguageContext";
 import { useToast } from "../components/Toast";
+import { useAuth } from "../hooks/useAuth";
 import { getEmbedUrl, getPlaceholderImage } from "../utils/helpers";
 import LoadingSpinner from "../components/LoadingSpinner";
 
@@ -15,13 +16,16 @@ export default function Movie() {
   const navigate = useNavigate();
   const { t, language, isRTL } = useLanguage();
   const { addToast } = useToast();
-  const { getById } = useMovies();
+  const { authenticated } = useAuth();
+  const { getById, refreshLink } = useMovies();
 
   const [movie, setMovie] = useState(null);
   const [loading, setLoading] = useState(true);
   const [playerLoaded, setPlayerLoaded] = useState(false);
+  const [playerError, setPlayerError] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [copiedLink, setCopiedLink] = useState(null);
+  const [refreshingIndex, setRefreshingIndex] = useState(null);
 
   useEffect(() => {
     const fetchMovie = async () => {
@@ -55,6 +59,32 @@ export default function Movie() {
     } catch (err) {
       console.error("Failed to copy:", err);
     }
+  };
+
+  // Refresh an expired link
+  const handleRefreshLink = async (linkIndex) => {
+    if (!authenticated) {
+      addToast("يجب تسجيل الدخول لتحديث الروابط", "error");
+      return;
+    }
+
+    setRefreshingIndex(linkIndex);
+    const result = await refreshLink(id, linkIndex);
+
+    if (result.success) {
+      setMovie(result.movie);
+      setPlayerError(false); // Reset player error to try the new link
+      addToast("تم تحديث الرابط بنجاح", "success");
+    } else {
+      addToast(result.error || "فشل تحديث الرابط", "error");
+    }
+    setRefreshingIndex(null);
+  };
+
+  // Handle video player error (likely expired link)
+  const handleVideoError = () => {
+    setPlayerLoaded(true);
+    setPlayerError(true);
   };
 
   if (loading) {
@@ -292,12 +322,16 @@ export default function Movie() {
               {/* Player or Watch Button */}
               {(() => {
                 // Find first direct link for video player
-                const directLink = movie.download_links?.find(
+                const directLinkIndex = movie.download_links?.findIndex(
                   (link) => link.is_direct,
                 );
+                const directLink =
+                  directLinkIndex >= 0
+                    ? movie.download_links[directLinkIndex]
+                    : null;
                 const directVideoUrl = directLink?.direct_link;
 
-                if (directVideoUrl) {
+                if (directVideoUrl && !playerError) {
                   // We have a direct video link - show video player
                   return (
                     <div className="relative aspect-video rounded-2xl overflow-hidden bg-black shadow-2xl">
@@ -311,12 +345,95 @@ export default function Movie() {
                         controls
                         autoPlay={false}
                         onLoadedData={() => setPlayerLoaded(true)}
-                        onError={() => setPlayerLoaded(true)}
+                        onError={handleVideoError}
                         className="w-full h-full"
                         poster={movie.poster_url}
                       >
                         Your browser does not support the video tag.
                       </video>
+                    </div>
+                  );
+                } else if (playerError && directLink) {
+                  // Video failed to load - likely expired link
+                  return (
+                    <div className="relative aspect-video rounded-2xl overflow-hidden bg-slate-800 shadow-2xl flex flex-col items-center justify-center p-6 text-center">
+                      <div className="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mb-4">
+                        <svg
+                          className="w-8 h-8 text-red-400"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                          />
+                        </svg>
+                      </div>
+                      <p className="text-slate-300 mb-2 font-medium">
+                        انتهت صلاحية رابط الفيديو
+                      </p>
+                      <p className="text-slate-400 mb-4 text-sm">
+                        روابط CDN تنتهي بعد 24-48 ساعة. اضغط لتحديث الرابط.
+                      </p>
+                      {authenticated ? (
+                        <button
+                          onClick={() => handleRefreshLink(directLinkIndex)}
+                          disabled={refreshingIndex === directLinkIndex}
+                          className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white font-medium rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
+                        >
+                          {refreshingIndex === directLinkIndex ? (
+                            <>
+                              <svg
+                                className="w-5 h-5 animate-spin"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                              >
+                                <circle
+                                  className="opacity-25"
+                                  cx="12"
+                                  cy="12"
+                                  r="10"
+                                  stroke="currentColor"
+                                  strokeWidth="4"
+                                />
+                                <path
+                                  className="opacity-75"
+                                  fill="currentColor"
+                                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                                />
+                              </svg>
+                              جاري التحديث...
+                            </>
+                          ) : (
+                            <>
+                              <svg
+                                className="w-5 h-5"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                                />
+                              </svg>
+                              تحديث الرابط
+                            </>
+                          )}
+                        </button>
+                      ) : (
+                        <Link
+                          to="/admin"
+                          className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white font-medium rounded-xl hover:opacity-90 transition-opacity"
+                        >
+                          تسجيل الدخول للتحديث
+                        </Link>
+                      )}
                     </div>
                   );
                 } else if (canEmbed) {
@@ -512,6 +629,66 @@ export default function Movie() {
 
                             {/* Actions */}
                             <div className="flex items-center gap-2 sm:gap-3">
+                              {/* Refresh Button - show for direct links OR old non-direct links that can be refreshed */}
+                              {authenticated &&
+                                (link.host_url || !link.is_direct) && (
+                                  <button
+                                    onClick={() => handleRefreshLink(index)}
+                                    disabled={refreshingIndex === index}
+                                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all disabled:opacity-50 ${
+                                      link.is_direct
+                                        ? "bg-slate-700 text-slate-300 hover:bg-slate-600"
+                                        : "bg-green-500/20 text-green-400 hover:bg-green-500/30 border border-green-500/30"
+                                    }`}
+                                    title={
+                                      link.is_direct
+                                        ? "تحديث الرابط (إذا انتهت صلاحيته)"
+                                        : "استخراج رابط مباشر"
+                                    }
+                                  >
+                                    {refreshingIndex === index ? (
+                                      <svg
+                                        className="w-4 h-4 animate-spin"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                      >
+                                        <circle
+                                          className="opacity-25"
+                                          cx="12"
+                                          cy="12"
+                                          r="10"
+                                          stroke="currentColor"
+                                          strokeWidth="4"
+                                        />
+                                        <path
+                                          className="opacity-75"
+                                          fill="currentColor"
+                                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                                        />
+                                      </svg>
+                                    ) : (
+                                      <svg
+                                        className="w-4 h-4"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                        stroke="currentColor"
+                                      >
+                                        <path
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                          strokeWidth={2}
+                                          d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                                        />
+                                      </svg>
+                                    )}
+                                    {!link.is_direct && (
+                                      <span className="hidden sm:inline">
+                                        استخراج
+                                      </span>
+                                    )}
+                                  </button>
+                                )}
+
                               {/* Copy Button */}
                               <button
                                 onClick={() => handleCopyLink(linkUrl)}

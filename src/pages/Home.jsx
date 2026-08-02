@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useMovies } from "../hooks/useMovies";
 import { useLanguage } from "../i18n";
@@ -7,16 +7,26 @@ import SearchBar from "../components/SearchBar";
 
 /**
  * Home Page - Displays all movies in a responsive grid
+ * Supports caching to preserve pagination state when navigating back
  */
 export default function Home() {
-  const { movies, loading, search, pagination, goToPage } = useMovies();
+  const { movies, loading, search, pagination, goToPage, searchQuery } =
+    useMovies();
   const { t, isRTL } = useLanguage();
-  const [searchQuery, setSearchQuery] = useState("");
+  const [localSearchQuery, setLocalSearchQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
+
+  // Sync local search state with cached search query
+  useEffect(() => {
+    if (searchQuery) {
+      setLocalSearchQuery(searchQuery);
+      setIsSearching(true);
+    }
+  }, [searchQuery]);
 
   const handleSearch = useCallback(
     async (query) => {
-      setSearchQuery(query);
+      setLocalSearchQuery(query);
       setIsSearching(!!query.trim());
       await search(query);
     },
@@ -24,7 +34,7 @@ export default function Home() {
   );
 
   const clearSearch = useCallback(() => {
-    setSearchQuery("");
+    setLocalSearchQuery("");
     setIsSearching(false);
     search("");
   }, [search]);

@@ -173,6 +173,12 @@ class ApiService {
     return this.post(`${ENDPOINTS.MOVIE(id)}/extract?limit=${limit}`);
   }
 
+  async refreshMovieLink(id, linkIndex) {
+    return this.post(`${ENDPOINTS.MOVIE(id)}/refresh-link`, {
+      link_index: linkIndex,
+    });
+  }
+
   // ============== Bulk Operations ==============
 
   async bulkCreateMovies(urls, autoExtract = true) {
