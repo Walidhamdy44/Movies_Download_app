@@ -1,181 +1,123 @@
-import { createContext, useContext, useState, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-
-// سياق الإشعارات للتنبيهات العامة
-const ToastContext = createContext(null);
+import { useState, useCallback, useRef, useEffect } from "react";
+import { CheckCircle, WarningCircle, Info, X } from "@phosphor-icons/react";
+import { ToastContext } from "../context/ToastContext";
 
 /**
- * أنواع الإشعارات مع الأيقونات والألوان
+ * Toast Notification System - Midnight Film Index
+ * Single live region, pause on hover/focus, visible dismiss, logical placement
  */
-const toastTypes = {
-  success: {
-    icon: (
-      <svg
-        className="w-5 h-5"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M5 13l4 4L19 7"
-        />
-      </svg>
-    ),
-    bg: "bg-green-500/20 border-green-500/50",
-    text: "text-green-400",
-  },
-  error: {
-    icon: (
-      <svg
-        className="w-5 h-5"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M6 18L18 6M6 6l12 12"
-        />
-      </svg>
-    ),
-    bg: "bg-red-500/20 border-red-500/50",
-    text: "text-red-400",
-  },
-  info: {
-    icon: (
-      <svg
-        className="w-5 h-5"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-        />
-      </svg>
-    ),
-    bg: "bg-blue-500/20 border-blue-500/50",
-    text: "text-blue-400",
-  },
-  warning: {
-    icon: (
-      <svg
-        className="w-5 h-5"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-        />
-      </svg>
-    ),
-    bg: "bg-yellow-500/20 border-yellow-500/50",
-    text: "text-yellow-400",
-  },
-};
+function ToastItem({ id, message, type, onClose, duration = 4000 }) {
+  const timerRef = useRef(null);
+  const startTimeRef = useRef(0);
+  const remainingTimeRef = useRef(duration);
 
-/**
- * مكون الإشعار الفردي
- */
-function Toast({ id, message, type, onClose }) {
-  const { icon, bg, text } = toastTypes[type] || toastTypes.info;
+  const startTimer = useCallback(() => {
+    if (duration <= 0) return;
+    startTimeRef.current = Date.now();
+    timerRef.current = setTimeout(() => {
+      onClose(id);
+    }, remainingTimeRef.current);
+  }, [duration, id, onClose]);
+
+  const pauseTimer = useCallback(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+      const elapsed = Date.now() - startTimeRef.current;
+      remainingTimeRef.current = Math.max(500, remainingTimeRef.current - elapsed);
+    }
+  }, []);
+
+  // Mount timer
+  useEffect(() => {
+    startTimer();
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, [startTimer]);
+
+  const icons = {
+    success: <CheckCircle size={18} className="text-[var(--color-success-text)] shrink-0" weight="fill" />,
+    error: <WarningCircle size={18} className="text-[var(--color-danger-text)] shrink-0" weight="fill" />,
+    warning: <WarningCircle size={18} className="text-[var(--color-warning-text)] shrink-0" weight="fill" />,
+    info: <Info size={18} className="text-[#c7d2fe] shrink-0" weight="fill" />,
+  };
+
+  const borderStyles = {
+    success: "border-[var(--color-success-border)]",
+    error: "border-[var(--color-danger-border)]",
+    warning: "border-[var(--color-warning-border)]",
+    info: "border-[var(--color-card-border)]",
+  };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, x: -100, scale: 0.9 }}
-      animate={{ opacity: 1, x: 0, scale: 1 }}
-      exit={{ opacity: 0, x: -100, scale: 0.9 }}
-      transition={{ duration: 0.3 }}
-      className={`flex items-center gap-3 px-4 py-3 rounded-lg border ${bg} backdrop-blur-sm shadow-lg min-w-[280px] max-w-[90vw] sm:max-w-md`}
-      role="alert"
+    <div
+      role={type === "error" ? "alert" : "status"}
+      onMouseEnter={pauseTimer}
+      onMouseLeave={startTimer}
+      onFocus={pauseTimer}
+      onBlur={startTimer}
+      tabIndex={0}
+      className={`flex items-center justify-between gap-3 px-3.5 py-3 rounded-[var(--radius-lg)] bg-[var(--color-card)] border ${
+        borderStyles[type] || borderStyles.info
+      } shadow-[var(--shadow-xl)] min-w-[260px] max-w-sm text-xs sm:text-sm text-white focus:outline-none focus:ring-1 focus:ring-white transition-all`}
     >
-      <span className={text}>{icon}</span>
-      <p className="text-white text-sm flex-1">{message}</p>
+      <div className="flex items-center gap-2.5 min-w-0">
+        {icons[type] || icons.info}
+        <p className="truncate leading-snug">{message}</p>
+      </div>
+
       <button
+        type="button"
         onClick={() => onClose(id)}
-        className="text-slate-400 hover:text-white transition-colors p-1"
-        aria-label="إغلاق الإشعار"
+        className="p-1 rounded-[var(--radius-xs)] text-[var(--color-muted-foreground)] hover:text-white transition-colors cursor-pointer shrink-0"
+        aria-label="Dismiss notification"
       >
-        <svg
-          className="w-4 h-4"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M6 18L18 6M6 6l12 12"
-          />
-        </svg>
+        <X size={14} aria-hidden="true" />
       </button>
-    </motion.div>
+    </div>
   );
 }
 
-/**
- * مزود الإشعارات - غلّف تطبيقك بهذا المكون
- */
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
-
-  const addToast = useCallback((message, type = "info", duration = 4000) => {
-    const id = Date.now().toString();
-    setToasts((prev) => [...prev, { id, message, type }]);
-
-    // إخفاء تلقائي
-    if (duration > 0) {
-      setTimeout(() => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, duration);
-    }
-
-    return id;
-  }, []);
 
   const removeToast = useCallback((id) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  const addToast = useCallback(
+    (message, type = "info", duration = 4000) => {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      setToasts((prev) => [...prev, { id, message, type, duration }]);
+      return id;
+    },
+    [],
+  );
+
   return (
     <ToastContext.Provider value={{ addToast, removeToast }}>
       {children}
 
-      {/* حاوية الإشعارات */}
+      {/* Toast Region - fixed at bottom inline-start */}
       <div
-        className="fixed bottom-4 left-4 z-50 flex flex-col gap-2"
+        className="fixed bottom-5 ltr:left-5 rtl:right-5 z-50 flex flex-col gap-2 pointer-events-auto"
         aria-live="polite"
+        aria-atomic="false"
       >
-        <AnimatePresence>
-          {toasts.map((toast) => (
-            <Toast key={toast.id} {...toast} onClose={removeToast} />
-          ))}
-        </AnimatePresence>
+        {toasts.map((toast) => (
+          <ToastItem
+            key={toast.id}
+            id={toast.id}
+            message={toast.message}
+            type={toast.type}
+            duration={toast.duration}
+            onClose={removeToast}
+          />
+        ))}
       </div>
     </ToastContext.Provider>
   );
 }
 
-/**
- * هوك لاستخدام الإشعارات
- */
-export function useToast() {
-  const context = useContext(ToastContext);
-  if (!context) {
-    throw new Error("useToast must be used within a ToastProvider");
-  }
-  return context;
-}
+export default ToastProvider;

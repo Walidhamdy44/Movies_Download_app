@@ -26,6 +26,9 @@ export const translations = {
       login: "Login",
       logout: "Logout",
       register: "Register",
+      skipToContent: "Skip to main content",
+      openMenu: "Open navigation menu",
+      closeMenu: "Close navigation menu",
     },
 
     // Home page
@@ -42,6 +45,15 @@ export const translations = {
       movies: "movies",
     },
 
+    // Pagination
+    pagination: {
+      previous: "Previous",
+      next: "Next",
+      page: "Page",
+      of: "of",
+      ariaLabel: "Pagination",
+    },
+
     // Movie
     movie: {
       watchNow: "Watch Now",
@@ -51,6 +63,13 @@ export const translations = {
       noDownloadLinks: "No download links available yet.",
       extractLinks: "Extract Download Links",
       extracting: "Extracting links...",
+      refreshLink: "Refresh Link",
+      refreshing: "Refreshing...",
+      copiedLink: "Link copied to clipboard",
+      downloadAvailable: "Download available",
+      playTrailer: "Play Trailer / Stream",
+      sourceUrl: "Original Website",
+      overview: "Overview",
       quality: "Quality",
       year: "Year",
       rating: "Rating",
@@ -146,11 +165,39 @@ export const translations = {
       forbidden: "Access denied",
     },
 
+    // System States
+    offline: {
+      title: "You're Offline",
+      desc: "It looks like you've lost your internet connection. Some content may not be available until you reconnect.",
+      tryAgain: "Try Again",
+      goHome: "Go to Home",
+    },
+    notFound: {
+      title: "Page Not Found",
+      desc: "The page you're looking for doesn't exist, has been removed, or is temporarily unavailable.",
+      backHome: "Back to Home",
+    },
+
     // Language
     language: {
       en: "English",
       ar: "العربية",
       switchTo: "Switch to",
+      switchToAr: "Switch language to Arabic",
+      switchToEn: "Switch language to English",
+    },
+
+    // PWA
+    pwa: {
+      title: "Install AnyMovie",
+      desc: "Install the app for faster access and offline playback support.",
+      install: "Install App",
+      dismiss: "Dismiss",
+      iosTitle: "Install AnyMovie on iOS",
+      iosStep1: "Tap the Share button at the bottom of the screen.",
+      iosStep2: "Scroll down and select 'Add to Home Screen'.",
+      iosStep3: "Tap 'Add' in the top-right corner to confirm.",
+      iosGotIt: "Got it",
     },
 
     // Footer
@@ -183,6 +230,9 @@ export const translations = {
       login: "تسجيل الدخول",
       logout: "تسجيل الخروج",
       register: "إنشاء حساب",
+      skipToContent: "الانتقال إلى المحتوى الرئيسي",
+      openMenu: "فتح قائمة التنقل",
+      closeMenu: "إغلاق قائمة التنقل",
     },
 
     // Home page
@@ -198,6 +248,15 @@ export const translations = {
       movies: "أفلام",
     },
 
+    // Pagination
+    pagination: {
+      previous: "السابق",
+      next: "التالي",
+      page: "صفحة",
+      of: "من",
+      ariaLabel: "التنقل بين الصفحات",
+    },
+
     // Movie
     movie: {
       watchNow: "شاهد الآن",
@@ -207,6 +266,13 @@ export const translations = {
       noDownloadLinks: "لا توجد روابط تحميل متاحة حتى الآن.",
       extractLinks: "استخراج روابط التحميل",
       extracting: "جاري الاستخراج...",
+      refreshLink: "تحديث الرابط",
+      refreshing: "جاري التحديث...",
+      copiedLink: "تم نسخ الرابط إلى الحافظة",
+      downloadAvailable: "التحميل متاح",
+      playTrailer: "مشاهدة العرض / البث",
+      sourceUrl: "الموقع الأصلي",
+      overview: "نبذة عن الفيلم",
       quality: "الجودة",
       year: "السنة",
       rating: "التقييم",
@@ -302,11 +368,39 @@ export const translations = {
       forbidden: "الوصول مرفوض",
     },
 
+    // System States
+    offline: {
+      title: "أنت غير متصل بالإنترنت",
+      desc: "يبدو أنك فقدت الاتصال بالإنترنت. قد لا يتوفر بعض المحتوى حتى تستعيد الاتصال.",
+      tryAgain: "إعادة المحاولة",
+      goHome: "العودة للرئيسية",
+    },
+    notFound: {
+      title: "الصفحة غير موجودة",
+      desc: "الصفحة التي تبحث عنها غير موجودة، تم حذفها، أو غير متاحة حالياً.",
+      backHome: "العودة إلى الرئيسية",
+    },
+
     // Language
     language: {
       en: "English",
       ar: "العربية",
       switchTo: "تبديل إلى",
+      switchToAr: "تبديل اللغة إلى العربية",
+      switchToEn: "تبديل اللغة إلى الإنجليزية",
+    },
+
+    // PWA
+    pwa: {
+      title: "تثبيت AnyMovie",
+      desc: "ثبّت التطبيق لتشغيل أسرع ودعم المشاهدة بدون إنترنت.",
+      install: "تثبيت التطبيق",
+      dismiss: "تجاهل",
+      iosTitle: "تثبيت AnyMovie على iOS",
+      iosStep1: "اضغط على زر المشاركة في أسفل الشاشة.",
+      iosStep2: "مرر للأسفل واختر 'إضافة إلى الشاشة الرئيسية'.",
+      iosStep3: "اضغط 'إضافة' في الزاوية العلوية للتأكيد.",
+      iosGotIt: "فهمت",
     },
 
     // Footer
