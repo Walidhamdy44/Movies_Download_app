@@ -1,20 +1,9 @@
-/**
- * Language Context for i18n support
- */
-
-import {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-  useCallback,
-} from "react";
+import { useState, useEffect, useCallback } from "react";
 import translations from "./translations";
+import { LanguageContext } from "./LanguageContext";
 
 const LANG_KEY = "moviehub_language";
 const DEFAULT_LANG = "en";
-
-const LanguageContext = createContext(null);
 
 export function LanguageProvider({ children }) {
   const [language, setLanguageState] = useState(() => {
@@ -99,12 +88,4 @@ export function LanguageProvider({ children }) {
   );
 }
 
-export function useLanguage() {
-  const context = useContext(LanguageContext);
-  if (!context) {
-    throw new Error("useLanguage must be used within a LanguageProvider");
-  }
-  return context;
-}
-
-export default LanguageContext;
+export default LanguageProvider;
