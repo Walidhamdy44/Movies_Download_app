@@ -1,15 +1,27 @@
 import { useState, useEffect, useRef } from "react";
-import { motion } from "framer-motion";
-import { useLanguage } from "../i18n/LanguageContext";
+import { MagnifyingGlass, X } from "@phosphor-icons/react";
+import { useLanguage } from "../i18n";
+import { IconButton } from "./ui/Button";
 
 /**
- * Search bar component with debounced input
+ * SearchBar - Compact focal search control with 300ms debounce
  */
-export default function SearchBar({ onSearch, defaultValue = "" }) {
+export default function SearchBar({
+  onSearch,
+  defaultValue = "",
+  placeholder,
+  className = "",
+}) {
   const [query, setQuery] = useState(defaultValue);
-  const [isFocused, setIsFocused] = useState(false);
-  const { t, isRTL } = useLanguage();
+  const { t } = useLanguage();
   const isFirstRender = useRef(true);
+  const onSearchRef = useRef(onSearch);
+
+  useEffect(() => {
+    onSearchRef.current = onSearch;
+  }, [onSearch]);
+
+  const effectivePlaceholder = placeholder || t("home.searchPlaceholder");
 
   useEffect(() => {
     if (isFirstRender.current) {
@@ -17,10 +29,10 @@ export default function SearchBar({ onSearch, defaultValue = "" }) {
       return;
     }
     const timer = setTimeout(() => {
-      onSearch(query);
+      onSearchRef.current(query);
     }, 300);
     return () => clearTimeout(timer);
-  }, [query, onSearch]);
+  }, [query]);
 
   const handleChange = (e) => {
     setQuery(e.target.value);
@@ -28,73 +40,53 @@ export default function SearchBar({ onSearch, defaultValue = "" }) {
 
   const handleClear = () => {
     setQuery("");
-    onSearch("");
+    onSearchRef.current("");
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: -10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className={`relative w-full max-w-md transition-all duration-300 ${
-        isFocused ? "scale-105" : ""
-      }`}
+    <form
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSearchRef.current(query);
+      }}
+      className={`relative w-full max-w-xl ${className}`}
     >
-      {/* Search Icon */}
+      <label htmlFor="catalog-search" className="sr-only">
+        {effectivePlaceholder}
+      </label>
+
+      {/* Leading Search Icon */}
       <div
-        className={`absolute ${isRTL ? "right-4" : "left-4"} top-1/2 -translate-y-1/2 text-slate-400`}
+        className="absolute inset-y-0 ltr:left-3.5 rtl:right-3.5 flex items-center pointer-events-none text-[var(--color-muted-foreground)]"
+        aria-hidden="true"
       >
-        <svg
-          className="w-5 h-5"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-          />
-        </svg>
+        <MagnifyingGlass size={18} />
       </div>
 
       {/* Input */}
       <input
-        type="text"
+        id="catalog-search"
+        type="search"
         value={query}
         onChange={handleChange}
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
-        placeholder={t("home.searchPlaceholder")}
-        className={`w-full ${isRTL ? "pr-12 pl-10" : "pl-12 pr-10"} py-3 bg-slate-800/50 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all`}
-        dir={isRTL ? "rtl" : "ltr"}
-        aria-label={t("home.searchPlaceholder")}
+        placeholder={effectivePlaceholder}
+        autoComplete="off"
+        className="w-full min-h-[44px] sm:min-h-[48px] ltr:pl-10 ltr:pr-10 rtl:pr-10 rtl:pl-10 bg-[var(--color-muted)] text-[var(--color-foreground)] border border-[var(--color-border-subtle)] rounded-[var(--radius-lg)] text-sm placeholder:text-[var(--color-muted-subtle)] transition-colors focus-visible:outline-none focus-visible:border-[var(--color-accent)] focus-visible:ring-2 focus-visible:ring-[rgba(225,29,72,0.25)]"
       />
 
-      {/* Clear Button */}
+      {/* Trailing Clear Button */}
       {query && (
-        <motion.button
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          onClick={handleClear}
-          className={`absolute ${isRTL ? "left-3" : "right-3"} top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-white transition-colors`}
-          aria-label={t("home.clearSearch")}
-        >
-          <svg
-            className="w-5 h-5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M6 18L18 6M6 6l12 12"
-            />
-          </svg>
-        </motion.button>
+        <div className="absolute inset-y-0 ltr:right-1.5 rtl:left-1.5 flex items-center">
+          <IconButton
+            icon={<X size={16} />}
+            aria-label={t("home.clearSearch")}
+            size="sm"
+            variant="quiet"
+            onClick={handleClear}
+          />
+        </div>
       )}
-    </motion.div>
+    </form>
   );
 }

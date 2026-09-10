@@ -1,25 +1,36 @@
 import { useCallback } from "react";
-import { motion } from "framer-motion";
+import { CaretLeft, CaretRight, ArrowClockwise } from "@phosphor-icons/react";
 import { useMovies } from "../hooks/useMovies";
 import { useLanguage } from "../i18n";
-import MovieGrid from "../components/MovieGrid";
 import SearchBar from "../components/SearchBar";
+import MovieGrid from "../components/MovieGrid";
+import { Button } from "../components/ui/Button";
+import { StatusMessage } from "../components/ui/Status";
 
 /**
- * Home Page - Displays all movies in a responsive grid
- * Supports caching to preserve pagination state when navigating back
+ * Home - Midnight Film Index Catalog
+ * Compact masthead, immediate poster row visibility, accessible pagination
  */
 export default function Home() {
-  const { movies, loading, search, pagination, goToPage, searchQuery } =
-    useMovies();
+  const {
+    movies,
+    loading,
+    error,
+    search,
+    pagination,
+    goToPage,
+    searchQuery,
+    refresh,
+  } = useMovies();
   const { t, isRTL } = useLanguage();
+
   const isSearching = Boolean(searchQuery && searchQuery.trim());
 
   const handleSearch = useCallback(
     async (query) => {
       await search(query);
     },
-    [search],
+    [search]
   );
 
   const clearSearch = useCallback(() => {
@@ -27,200 +38,130 @@ export default function Home() {
   }, [search]);
 
   return (
-    <div className="min-h-screen">
-      {/* Hero Section */}
-      <section className="relative py-12 sm:py-16 md:py-20 px-4 overflow-hidden">
-        {/* Background gradient */}
-        <div className="absolute inset-0 bg-gradient-to-b from-purple-900/20 via-transparent to-transparent" />
+    <div className="flex-1 flex flex-col">
+      {/* Compact Editorial Catalog Masthead */}
+      <section className="border-b border-[var(--color-border-subtle)] bg-[#040406] py-6 sm:py-8 px-4">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+              <span>{t("home.welcome")}</span>
+            </h1>
+            <p className="text-xs sm:text-sm text-[var(--color-muted-foreground)] max-w-xl">
+              {t("home.subtitle")}
+            </p>
+          </div>
 
-        {/* Decorative elements */}
-        <div
-          className={`absolute top-0 ${isRTL ? "left-1/4" : "right-1/4"} w-64 h-64 bg-purple-500/10 rounded-full blur-3xl`}
-        />
-        <div
-          className={`absolute bottom-0 ${isRTL ? "right-1/4" : "left-1/4"} w-64 h-64 bg-pink-500/10 rounded-full blur-3xl`}
-        />
-
-        <div className="relative max-w-7xl mx-auto text-center">
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-4"
-          >
-            {t("home.welcome")}{" "}
-            <span className="bg-gradient-to-r from-purple-400 via-pink-400 to-purple-400 bg-clip-text text-transparent">
-              {t("home.subtitle").split(".")[0]}
-            </span>
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="text-slate-400 text-base sm:text-lg md:text-xl max-w-2xl mx-auto mb-8"
-          >
-            {t("home.subtitle").split(".").slice(1).join(".").trim() ||
-              t("home.subtitle")}
-          </motion.p>
-
-          {/* Search Bar */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="flex justify-center"
-          >
+          {/* Focal Search Control */}
+          <div className="w-full md:w-auto">
             <SearchBar
               key={searchQuery}
               defaultValue={searchQuery}
               onSearch={handleSearch}
               placeholder={t("home.searchPlaceholder")}
             />
-          </motion.div>
+          </div>
         </div>
       </section>
 
-      {/* Movies Section */}
-      <section className="px-4 pb-12 sm:pb-16">
-        <div className="max-w-7xl mx-auto">
-          {/* Section Header */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.3 }}
-            className="flex items-center justify-between mb-6 sm:mb-8"
-          >
-            <h2 className="text-xl sm:text-2xl font-semibold text-white">
-              {isSearching
-                ? `${t("home.searchResults")} (${pagination.total})`
-                : t("home.allMovies")}
+      {/* Main Catalog Surface */}
+      <section className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col">
+        {/* Error notification if request fails */}
+        {error && (
+          <div className="mb-6">
+            <StatusMessage
+              type="danger"
+              title={t("error.generic")}
+              action={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={refresh}
+                  icon={<ArrowClockwise size={14} />}
+                >
+                  {t("back")}
+                </Button>
+              }
+            >
+              {error}
+            </StatusMessage>
+          </div>
+        )}
+
+        {/* Catalog Subheader / Count */}
+        <div className="flex items-center justify-between gap-3 mb-5 pb-3 border-b border-[var(--color-border-subtle)]">
+          <div className="flex items-baseline gap-2.5">
+            <h2 className="text-base sm:text-lg font-semibold text-white tracking-tight">
+              {isSearching ? t("home.searchResults") : t("home.allMovies")}
             </h2>
-            <span className="text-slate-500 text-sm">
-              {pagination.total}{" "}
+            {isSearching && (
+              <span className="text-xs text-[var(--color-muted-foreground)]">
+                &ldquo;{searchQuery}&rdquo;
+              </span>
+            )}
+          </div>
+
+          {/* Result Count and Live Announcement */}
+          <div className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)] tabular-nums" aria-live="polite">
+            <span className="font-semibold text-white">{pagination.total}</span>
+            <span>
               {pagination.total === 1 ? t("home.movie") : t("home.movies")}
             </span>
-          </motion.div>
-
-          {/* Movie Grid */}
-          <MovieGrid movies={movies} loading={loading} />
-
-          {/* No Results */}
-          {isSearching && movies.length === 0 && !loading && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="text-center py-12"
-            >
-              <p className="text-slate-400">{t("home.noResults")}</p>
-              <button
-                onClick={clearSearch}
-                className="mt-4 text-purple-400 hover:text-purple-300 transition-colors"
-              >
-                {t("home.clearSearch")}
-              </button>
-            </motion.div>
-          )}
-
-          {/* Pagination */}
-          {pagination.totalPages > 1 && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.4 }}
-              className="flex flex-col items-center gap-4 mt-10"
-            >
-              <div className="flex items-center gap-2">
-                {/* Previous Button */}
-                <button
-                  onClick={() => goToPage(pagination.page - 1)}
-                  disabled={pagination.page <= 1}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800/80 text-slate-300 hover:bg-purple-500/20 hover:text-purple-400 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-slate-800/80 disabled:hover:text-slate-300 transition-all border border-slate-700/50 hover:border-purple-500/50"
-                >
-                  <svg
-                    className="w-4 h-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d={isRTL ? "M9 5l7 7-7 7" : "M15 19l-7-7 7-7"}
-                    />
-                  </svg>
-                  <span className="hidden sm:inline">
-                    {isRTL ? "التالي" : "Previous"}
-                  </span>
-                </button>
-
-                {/* Page Numbers */}
-                <div className="flex items-center gap-1">
-                  {Array.from(
-                    { length: Math.min(5, pagination.totalPages) },
-                    (_, i) => {
-                      let pageNum;
-                      if (pagination.totalPages <= 5) {
-                        pageNum = i + 1;
-                      } else if (pagination.page <= 3) {
-                        pageNum = i + 1;
-                      } else if (pagination.page >= pagination.totalPages - 2) {
-                        pageNum = pagination.totalPages - 4 + i;
-                      } else {
-                        pageNum = pagination.page - 2 + i;
-                      }
-
-                      return (
-                        <button
-                          key={pageNum}
-                          onClick={() => goToPage(pageNum)}
-                          className={`w-10 h-10 rounded-xl font-medium transition-all ${
-                            pagination.page === pageNum
-                              ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-lg shadow-purple-500/25"
-                              : "bg-slate-800/80 text-slate-400 hover:bg-slate-700 hover:text-white border border-slate-700/50"
-                          }`}
-                        >
-                          {pageNum}
-                        </button>
-                      );
-                    },
-                  )}
-                </div>
-
-                {/* Next Button */}
-                <button
-                  onClick={() => goToPage(pagination.page + 1)}
-                  disabled={pagination.page >= pagination.totalPages}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800/80 text-slate-300 hover:bg-purple-500/20 hover:text-purple-400 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-slate-800/80 disabled:hover:text-slate-300 transition-all border border-slate-700/50 hover:border-purple-500/50"
-                >
-                  <span className="hidden sm:inline">
-                    {isRTL ? "السابق" : "Next"}
-                  </span>
-                  <svg
-                    className="w-4 h-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d={isRTL ? "M15 19l-7-7 7-7" : "M9 5l7 7-7 7"}
-                    />
-                  </svg>
-                </button>
-              </div>
-
-              {/* Page Info */}
-              <p className="text-slate-500 text-sm">
-                {isRTL
-                  ? `صفحة ${pagination.page} من ${pagination.totalPages}`
-                  : `Page ${pagination.page} of ${pagination.totalPages}`}
-              </p>
-            </motion.div>
-          )}
+          </div>
         </div>
+
+        {/* Movie Grid */}
+        <div className="flex-1">
+          <MovieGrid
+            movies={movies}
+            loading={loading}
+            emptyTitle={isSearching ? t("home.noResults") : t("dashboard.noMovies")}
+            emptyDescription={
+              isSearching
+                ? `${t("home.noResults")} (${searchQuery})`
+                : t("home.subtitle")
+            }
+            onClearSearch={isSearching ? clearSearch : undefined}
+          />
+        </div>
+
+        {/* Accessible Pagination */}
+        {pagination.totalPages > 1 && (
+          <nav
+            aria-label={t("pagination.ariaLabel")}
+            className="mt-8 pt-6 border-t border-[var(--color-border-subtle)] flex flex-wrap items-center justify-between gap-3"
+          >
+            {/* Page info */}
+            <div className="text-xs text-[var(--color-muted-foreground)] tabular-nums">
+              <span>{t("pagination.page")}</span>{" "}
+              <strong className="text-white font-semibold">{pagination.page}</strong>{" "}
+              <span>{t("pagination.of")}</span>{" "}
+              <strong className="text-white font-semibold">{pagination.totalPages}</strong>
+            </div>
+
+            {/* Stepper Buttons */}
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={pagination.page <= 1 || loading}
+                onClick={() => goToPage(pagination.page - 1)}
+                icon={isRTL ? <CaretRight size={14} /> : <CaretLeft size={14} />}
+              >
+                {t("pagination.previous")}
+              </Button>
+
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={pagination.page >= pagination.totalPages || loading}
+                onClick={() => goToPage(pagination.page + 1)}
+                icon={isRTL ? <CaretLeft size={14} /> : <CaretRight size={14} />}
+              >
+                {t("pagination.next")}
+              </Button>
+            </div>
+          </nav>
+        )}
       </section>
     </div>
   );

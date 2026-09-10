@@ -45,6 +45,15 @@ export const translations = {
       movies: "movies",
     },
 
+    // Pagination
+    pagination: {
+      previous: "Previous",
+      next: "Next",
+      page: "Page",
+      of: "of",
+      ariaLabel: "Pagination",
+    },
+
     // Movie
     movie: {
       watchNow: "Watch Now",
@@ -54,6 +63,13 @@ export const translations = {
       noDownloadLinks: "No download links available yet.",
       extractLinks: "Extract Download Links",
       extracting: "Extracting links...",
+      refreshLink: "Refresh Link",
+      refreshing: "Refreshing...",
+      copiedLink: "Link copied to clipboard",
+      downloadAvailable: "Download available",
+      playTrailer: "Play Trailer / Stream",
+      sourceUrl: "Original Website",
+      overview: "Overview",
       quality: "Quality",
       year: "Year",
       rating: "Rating",
@@ -219,6 +235,15 @@ export const translations = {
       movies: "أفلام",
     },
 
+    // Pagination
+    pagination: {
+      previous: "السابق",
+      next: "التالي",
+      page: "صفحة",
+      of: "من",
+      ariaLabel: "التنقل بين الصفحات",
+    },
+
     // Movie
     movie: {
       watchNow: "شاهد الآن",
@@ -228,6 +253,13 @@ export const translations = {
       noDownloadLinks: "لا توجد روابط تحميل متاحة حتى الآن.",
       extractLinks: "استخراج روابط التحميل",
       extracting: "جاري الاستخراج...",
+      refreshLink: "تحديث الرابط",
+      refreshing: "جاري التحديث...",
+      copiedLink: "تم نسخ الرابط إلى الحافظة",
+      downloadAvailable: "التحميل متاح",
+      playTrailer: "مشاهدة العرض / البث",
+      sourceUrl: "الموقع الأصلي",
+      overview: "نبذة عن الفيلم",
       quality: "الجودة",
       year: "السنة",
       rating: "التقييم",
