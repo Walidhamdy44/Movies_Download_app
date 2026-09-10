@@ -10,7 +10,13 @@ export default function BulkProgressNotification({
   onGetStatus,
   onComplete,
 }) {
-  const [jobStatus, setJobStatus] = useState(null);
+  const [jobStatus, setJobStatus] = useState(() => (jobId ? {
+    status: "pending",
+    total: 0,
+    processed: 0,
+    successful: 0,
+    failed: 0,
+  } : null));
   const [isExpanded, setIsExpanded] = useState(true);
   const [isVisible, setIsVisible] = useState(true);
   const pollInterval = useRef(null);
@@ -18,15 +24,6 @@ export default function BulkProgressNotification({
   // Start polling when jobId is set
   useEffect(() => {
     if (!jobId) return;
-
-    // Initial status
-    setJobStatus({
-      status: "pending",
-      total: 0,
-      processed: 0,
-      successful: 0,
-      failed: 0,
-    });
 
     // Poll for status
     const poll = async () => {

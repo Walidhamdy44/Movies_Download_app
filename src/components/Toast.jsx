@@ -1,8 +1,6 @@
-import { createContext, useContext, useState, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-
-// سياق الإشعارات للتنبيهات العامة
-const ToastContext = createContext(null);
+import { ToastContext } from "../context/ToastContext";
 
 /**
  * أنواع الإشعارات مع الأيقونات والألوان
@@ -167,15 +165,4 @@ export function ToastProvider({ children }) {
       </div>
     </ToastContext.Provider>
   );
-}
-
-/**
- * هوك لاستخدام الإشعارات
- */
-export function useToast() {
-  const context = useContext(ToastContext);
-  if (!context) {
-    throw new Error("useToast must be used within a ToastProvider");
-  }
-  return context;
 }

@@ -20,7 +20,6 @@ export default function InstallPrompt() {
     if (dismissedAt) {
       const elapsed = Date.now() - parseInt(dismissedAt, 10);
       if (elapsed < DISMISS_DURATION) {
-        setIsDismissed(true);
         return;
       }
     }

@@ -61,23 +61,35 @@ function clearCache() {
  * Provides CRUD operations, search, and pagination with caching
  */
 export function useMovies() {
-  const [movies, setMovies] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [pagination, setPagination] = useState({
-    page: 1,
-    perPage: 20,
-    total: 0,
-    totalPages: 1,
+  const [movies, setMovies] = useState(() => {
+    const cached = getCache();
+    return cached?.movies || [];
   });
-  const [searchQuery, setSearchQuery] = useState("");
+  const [loading, setLoading] = useState(() => {
+    const cached = getCache();
+    return !(cached?.movies && cached?.pagination);
+  });
+  const [error, setError] = useState(null);
+  const [pagination, setPagination] = useState(() => {
+    const cached = getCache();
+    return cached?.pagination || {
+      page: 1,
+      perPage: 20,
+      total: 0,
+      totalPages: 1,
+    };
+  });
+  const [searchQuery, setSearchQuery] = useState(() => {
+    const cached = getCache();
+    return cached?.searchQuery || "";
+  });
 
   // Track if initial load is done
   const initialLoadDone = useRef(false);
 
   // Fetch movies from API
   const fetchMovies = useCallback(
-    async (page = 1, search = "", skipCache = false) => {
+    async (page = 1, search = "") => {
       setLoading(true);
       setError(null);
 
@@ -119,17 +131,41 @@ export function useMovies() {
     initialLoadDone.current = true;
 
     const cached = getCache();
-    if (cached && cached.movies && cached.pagination) {
-      // Restore from cache
-      setMovies(cached.movies);
-      setPagination(cached.pagination);
-      setSearchQuery(cached.searchQuery || "");
-      setLoading(false);
-    } else {
-      // Fetch fresh data
-      fetchMovies();
+    if (!cached || !cached.movies || !cached.pagination) {
+      let isMounted = true;
+      api.getMovies(1, pagination.perPage, "")
+        .then((data) => {
+          if (!isMounted) return;
+          setMovies(data.movies);
+          setPagination({
+            page: data.page,
+            perPage: data.per_page,
+            total: data.total,
+            totalPages: data.total_pages,
+          });
+          setCache({
+            movies: data.movies,
+            pagination: {
+              page: data.page,
+              perPage: data.per_page,
+              total: data.total,
+              totalPages: data.total_pages,
+            },
+            searchQuery: "",
+          });
+          setLoading(false);
+        })
+        .catch((err) => {
+          if (!isMounted) return;
+          setError(err.message || "Failed to load movies");
+          setLoading(false);
+        });
+
+      return () => {
+        isMounted = false;
+      };
     }
-  }, [fetchMovies]);
+  }, [pagination.perPage]);
 
   // Refresh movies (clears cache)
   const refresh = useCallback(() => {

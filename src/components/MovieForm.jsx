@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useLanguage } from "../i18n/LanguageContext";
 import { isValidUrl } from "../utils/helpers";
 import { API_BASE_URL } from "../config/api";
@@ -14,6 +14,25 @@ function detectWebsiteType(url) {
   return "unknown";
 }
 
+function getInitialFormData(movie) {
+  return {
+    name: movie?.name || "",
+    name_ar: movie?.name_ar || "",
+    poster_url: movie?.poster_url || "",
+    movie_url: movie?.movie_url || "",
+    year: movie?.year || "",
+    quality: movie?.quality || "",
+    rating: movie?.rating || "",
+    duration: movie?.duration || "",
+    genres: Array.isArray(movie?.genres)
+      ? movie.genres.join(", ")
+      : movie?.genres || "",
+    description: movie?.description || "",
+    description_ar: movie?.description_ar || "",
+    download_links: movie?.download_links || [],
+  };
+}
+
 /**
  * Movie form component - Paste URL and auto-fetch data
  * Supports both EgyDead and Wecima URLs
@@ -27,47 +46,18 @@ export default function MovieForm({
 }) {
   const { isRTL } = useLanguage();
 
-  const [formData, setFormData] = useState({
-    name: "",
-    name_ar: "",
-    poster_url: "",
-    movie_url: "",
-    year: "",
-    quality: "",
-    rating: "",
-    duration: "",
-    genres: "",
-    description: "",
-    description_ar: "",
-    download_links: [],
-  });
+  const [formData, setFormData] = useState(() => getInitialFormData(movie));
+  const [prevMovie, setPrevMovie] = useState(movie);
   const [errors, setErrors] = useState({});
   const [isFetching, setIsFetching] = useState(false);
   const [fetchStatus, setFetchStatus] = useState("");
-  const [detectedSite, setDetectedSite] = useState(null);
+  const [detectedSite, setDetectedSite] = useState(() => detectWebsiteType(movie?.movie_url));
 
-  // Fill form when editing
-  useEffect(() => {
-    if (movie) {
-      setFormData({
-        name: movie.name || "",
-        name_ar: movie.name_ar || "",
-        poster_url: movie.poster_url || "",
-        movie_url: movie.movie_url || "",
-        year: movie.year || "",
-        quality: movie.quality || "",
-        rating: movie.rating || "",
-        duration: movie.duration || "",
-        genres: Array.isArray(movie.genres)
-          ? movie.genres.join(", ")
-          : movie.genres || "",
-        description: movie.description || "",
-        description_ar: movie.description_ar || "",
-        download_links: movie.download_links || [],
-      });
-      setDetectedSite(detectWebsiteType(movie.movie_url));
-    }
-  }, [movie]);
+  if (movie !== prevMovie) {
+    setPrevMovie(movie);
+    setFormData(getInitialFormData(movie));
+    setDetectedSite(detectWebsiteType(movie?.movie_url));
+  }
 
   const handleChange = (e) => {
     const { name, value } = e.target;

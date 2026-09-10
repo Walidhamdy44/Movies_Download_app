@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useCallback } from "react";
 import { motion } from "framer-motion";
 import { useMovies } from "../hooks/useMovies";
 import { useLanguage } from "../i18n";
@@ -13,29 +13,16 @@ export default function Home() {
   const { movies, loading, search, pagination, goToPage, searchQuery } =
     useMovies();
   const { t, isRTL } = useLanguage();
-  const [localSearchQuery, setLocalSearchQuery] = useState("");
-  const [isSearching, setIsSearching] = useState(false);
-
-  // Sync local search state with cached search query
-  useEffect(() => {
-    if (searchQuery) {
-      setLocalSearchQuery(searchQuery);
-      setIsSearching(true);
-    }
-  }, [searchQuery]);
+  const isSearching = Boolean(searchQuery && searchQuery.trim());
 
   const handleSearch = useCallback(
     async (query) => {
-      setLocalSearchQuery(query);
-      setIsSearching(!!query.trim());
       await search(query);
     },
     [search],
   );
 
   const clearSearch = useCallback(() => {
-    setLocalSearchQuery("");
-    setIsSearching(false);
     search("");
   }, [search]);
 
@@ -84,6 +71,8 @@ export default function Home() {
             className="flex justify-center"
           >
             <SearchBar
+              key={searchQuery}
+              defaultValue={searchQuery}
               onSearch={handleSearch}
               placeholder={t("home.searchPlaceholder")}
             />

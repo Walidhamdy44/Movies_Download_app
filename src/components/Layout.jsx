@@ -8,7 +8,7 @@ import { useLanguage } from "../i18n";
  * يتضمن شريط التنقل ومنطقة المحتوى الرئيسية
  */
 export default function Layout({ children }) {
-  const { t, isRTL } = useLanguage();
+  const { t } = useLanguage();
 
   return (
     <div className="min-h-screen bg-slate-900 flex flex-col">

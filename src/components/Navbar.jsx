@@ -11,7 +11,12 @@ export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const location = useLocation();
-  const { authenticated, isAdmin, logout, user } = useAuth();
+  const [prevLocationKey, setPrevLocationKey] = useState(location.key);
+  if (location.key !== prevLocationKey) {
+    setPrevLocationKey(location.key);
+    setIsMobileMenuOpen(false);
+  }
+  const { authenticated, logout, user } = useAuth();
   const { t, language, toggleLanguage, isRTL } = useLanguage();
 
   // Scroll effect
@@ -22,11 +27,6 @@ export default function Navbar() {
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
-
-  // Close menu on route change
-  useEffect(() => {
-    setIsMobileMenuOpen(false);
-  }, [location]);
 
   const navLinks = [
     { to: "/", label: t("nav.home") },

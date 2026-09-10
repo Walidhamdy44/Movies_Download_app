@@ -1,28 +1,29 @@
-import { useState, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { useLanguage } from "../i18n/LanguageContext";
-import { debounce } from "../utils/helpers";
 
 /**
  * Search bar component with debounced input
  */
-export default function SearchBar({ onSearch }) {
-  const [query, setQuery] = useState("");
+export default function SearchBar({ onSearch, defaultValue = "" }) {
+  const [query, setQuery] = useState(defaultValue);
   const [isFocused, setIsFocused] = useState(false);
   const { t, isRTL } = useLanguage();
+  const isFirstRender = useRef(true);
 
-  // Debounced search handler
-  const debouncedSearch = useCallback(
-    debounce((value) => {
-      onSearch(value);
-    }, 300),
-    [onSearch],
-  );
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    const timer = setTimeout(() => {
+      onSearch(query);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [query, onSearch]);
 
   const handleChange = (e) => {
-    const value = e.target.value;
-    setQuery(value);
-    debouncedSearch(value);
+    setQuery(e.target.value);
   };
 
   const handleClear = () => {

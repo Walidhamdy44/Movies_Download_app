@@ -1,5 +1,4 @@
-import { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState } from "react";
 import Modal from "./Modal";
 
 /**
@@ -10,7 +9,6 @@ export default function BulkUploadModal({
   isOpen,
   onClose,
   onSubmit,
-  onGetStatus,
 }) {
   const [urls, setUrls] = useState("");
   const [autoExtract, setAutoExtract] = useState(true);

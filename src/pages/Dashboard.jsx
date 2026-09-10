@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "../hooks/useAuth";
 import { useMovies } from "../hooks/useMovies";
-import { useToast } from "../components/Toast";
+import { useToast } from "../context/ToastContext";
 import { useLanguage } from "../i18n/LanguageContext";
 import Modal from "../components/Modal";
 import MovieForm from "../components/MovieForm";
@@ -11,7 +11,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import LoadingSpinner from "../components/LoadingSpinner";
 import BulkUploadModal from "../components/BulkUploadModal";
 import BulkProgressNotification from "../components/BulkProgressNotification";
-import { getPlaceholderImage, truncateText } from "../utils/helpers";
+import { getPlaceholderImage } from "../utils/helpers";
 
 /**
  * Admin dashboard page
@@ -20,7 +20,7 @@ import { getPlaceholderImage, truncateText } from "../utils/helpers";
 export default function Dashboard() {
   const navigate = useNavigate();
   const { t, language, isRTL } = useLanguage();
-  const { authenticated, loading: authLoading, user } = useAuth();
+  const { authenticated, loading: authLoading } = useAuth();
   const {
     movies,
     loading: moviesLoading,

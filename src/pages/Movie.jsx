@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useMovies } from "../hooks/useMovies";
 import { useLanguage } from "../i18n/LanguageContext";
-import { useToast } from "../components/Toast";
+import { useToast } from "../context/ToastContext";
 import { useAuth } from "../hooks/useAuth";
 import { getEmbedUrl, getPlaceholderImage } from "../utils/helpers";
 import LoadingSpinner from "../components/LoadingSpinner";
