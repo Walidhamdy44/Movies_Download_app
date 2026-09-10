@@ -1,47 +1,53 @@
 import { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { CheckCircle, CircleNotch, CaretUp, CaretDown, X } from "@phosphor-icons/react";
+import { useLanguage } from "../i18n";
+import { Progress } from "./ui/Status";
 
 /**
- * Floating notification for bulk upload progress
- * Shows as a small fixed notification that can be expanded
+ * Floating notification for bulk upload progress - Midnight Film Index
+ * Non-blocking live status region with expandable details
  */
 export default function BulkProgressNotification({
   jobId,
   onGetStatus,
   onComplete,
 }) {
-  const [jobStatus, setJobStatus] = useState(() => (jobId ? {
-    status: "pending",
-    total: 0,
-    processed: 0,
-    successful: 0,
-    failed: 0,
-  } : null));
+  const { language } = useLanguage();
+  const [jobStatus, setJobStatus] = useState(() =>
+    jobId
+      ? {
+          status: "pending",
+          total: 0,
+          processed: 0,
+          successful: 0,
+          failed: 0,
+        }
+      : null,
+  );
   const [isExpanded, setIsExpanded] = useState(true);
   const [isVisible, setIsVisible] = useState(true);
   const pollInterval = useRef(null);
 
-  // Start polling when jobId is set
   useEffect(() => {
     if (!jobId) return;
 
-    // Poll for status
     const poll = async () => {
       const status = await onGetStatus(jobId);
-      if (status.success) {
+      if (status && status.success) {
         setJobStatus(status);
         if (status.status === "completed") {
-          clearInterval(pollInterval.current);
-          // Auto-close after 10 seconds when completed
+          if (pollInterval.current) {
+            clearInterval(pollInterval.current);
+          }
           setTimeout(() => {
             setIsVisible(false);
             if (onComplete) onComplete();
-          }, 10000);
+          }, 8000);
         }
       }
     };
 
-    poll(); // Initial poll
+    poll();
     pollInterval.current = setInterval(poll, 2000);
 
     return () => {
@@ -51,206 +57,102 @@ export default function BulkProgressNotification({
     };
   }, [jobId, onGetStatus, onComplete]);
 
-  // Calculate progress
-  const progress = jobStatus?.total
-    ? Math.round((jobStatus.processed / jobStatus.total) * 100)
-    : 0;
-
   if (!jobId || !isVisible) return null;
 
+  const total = jobStatus?.total || 0;
+  const processed = jobStatus?.processed || 0;
+  const successful = jobStatus?.successful || 0;
+  const failed = jobStatus?.failed || 0;
+  const isCompleted = jobStatus?.status === "completed";
+  const progressPercent = total > 0 ? Math.round((processed / total) * 100) : 0;
+
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0, y: 100, scale: 0.9 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 100, scale: 0.9 }}
-        className="fixed bottom-4 right-4 z-50"
-      >
-        <div className="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden min-w-[280px] max-w-[320px]">
-          {/* Header */}
-          <div
-            className="flex items-center justify-between px-4 py-3 bg-slate-800/50 cursor-pointer"
-            onClick={() => setIsExpanded(!isExpanded)}
-          >
-            <div className="flex items-center gap-3">
-              {jobStatus?.status === "completed" ? (
-                <div className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center">
-                  <svg
-                    className="w-5 h-5 text-green-400"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
-                </div>
-              ) : (
-                <div className="w-8 h-8 rounded-full bg-purple-500/20 flex items-center justify-center">
-                  <svg
-                    className="w-5 h-5 text-purple-400 animate-spin"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    />
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                    />
-                  </svg>
-                </div>
-              )}
-              <div>
-                <p className="text-white text-sm font-medium">
-                  {jobStatus?.status === "completed"
-                    ? "اكتمل الرفع"
-                    : "جاري الرفع..."}
-                </p>
-                <p className="text-slate-400 text-xs">
-                  {jobStatus?.processed || 0} / {jobStatus?.total || 0}
-                </p>
+    <aside
+      aria-label={language === "ar" ? "حالة الرفع بالجملة" : "Bulk upload status"}
+      aria-live="polite"
+      className="fixed bottom-5 ltr:right-5 rtl:left-5 z-50 w-full max-w-[340px] pointer-events-auto select-none"
+    >
+      <div className="rounded-[var(--radius-xl)] bg-[var(--color-card)] border border-[var(--color-card-border)] shadow-[var(--shadow-xl)] overflow-hidden">
+        {/* Masthead Header */}
+        <div className="flex items-center justify-between p-3.5 bg-[var(--color-muted)] border-b border-[var(--color-border-subtle)]">
+          <div className="flex items-center gap-2.5">
+            {isCompleted ? (
+              <CheckCircle size={22} className="text-[var(--color-success-text)]" weight="fill" aria-hidden="true" />
+            ) : (
+              <CircleNotch size={22} className="text-[var(--color-accent)] animate-spin" aria-hidden="true" />
+            )}
+            <div>
+              <p className="text-xs sm:text-sm font-semibold text-white tracking-tight">
+                {isCompleted
+                  ? language === "ar"
+                    ? "اكتمل الرفع بالجملة"
+                    : "Bulk upload complete"
+                  : language === "ar"
+                  ? "جاري معالجة الأفلام..."
+                  : "Processing movies..."}
+              </p>
+              <p className="text-[11px] font-mono text-[var(--color-muted-foreground)] tabular-nums">
+                {processed} / {total} ({progressPercent}%)
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setIsExpanded((prev) => !prev)}
+              className="p-1 text-[var(--color-muted-foreground)] hover:text-white rounded-[var(--radius-sm)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
+              aria-label={isExpanded ? "Collapse notification" : "Expand notification"}
+            >
+              {isExpanded ? <CaretDown size={16} /> : <CaretUp size={16} />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsVisible(false)}
+              className="p-1 text-[var(--color-muted-foreground)] hover:text-white rounded-[var(--radius-sm)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
+              aria-label="Close notification"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        </div>
+
+        {/* Expanded Progress Body */}
+        {isExpanded && (
+          <div className="p-3.5 space-y-3">
+            {/* Progress bar */}
+            <Progress value={progressPercent} max={100} label="Upload progress" />
+
+            {/* Counts breakdown */}
+            <div className="grid grid-cols-3 gap-2 text-center pt-1">
+              <div className="rounded-[var(--radius-md)] bg-[#09090b] border border-[var(--color-border-subtle)] p-2">
+                <span className="text-[10px] text-[var(--color-muted-subtle)] block">
+                  {language === "ar" ? "المجموع" : "Total"}
+                </span>
+                <span className="text-xs font-mono font-bold text-white tabular-nums">
+                  {total}
+                </span>
+              </div>
+              <div className="rounded-[var(--radius-md)] bg-[#09090b] border border-[var(--color-border-subtle)] p-2">
+                <span className="text-[10px] text-[var(--color-success-text)] block">
+                  {language === "ar" ? "ناجح" : "Success"}
+                </span>
+                <span className="text-xs font-mono font-bold text-[var(--color-success-text)] tabular-nums">
+                  {successful}
+                </span>
+              </div>
+              <div className="rounded-[var(--radius-md)] bg-[#09090b] border border-[var(--color-border-subtle)] p-2">
+                <span className="text-[10px] text-[var(--color-danger-text)] block">
+                  {language === "ar" ? "فشل" : "Failed"}
+                </span>
+                <span className="text-xs font-mono font-bold text-[var(--color-danger-text)] tabular-nums">
+                  {failed}
+                </span>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="text-purple-400 text-sm font-medium">
-                {progress}%
-              </span>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsVisible(false);
-                  if (onComplete) onComplete();
-                }}
-                className="p-1 hover:bg-slate-700 rounded-lg transition-colors"
-              >
-                <svg
-                  className="w-4 h-4 text-slate-400"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              </button>
-            </div>
           </div>
-
-          {/* Progress Bar */}
-          <div className="h-1 bg-slate-800">
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${progress}%` }}
-              className={`h-full ${
-                jobStatus?.status === "completed"
-                  ? "bg-green-500"
-                  : "bg-gradient-to-r from-purple-500 to-pink-500"
-              }`}
-            />
-          </div>
-
-          {/* Expanded Content */}
-          <AnimatePresence>
-            {isExpanded && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                className="overflow-hidden"
-              >
-                <div className="p-4 space-y-3">
-                  {/* Stats Grid */}
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="text-center p-2 bg-slate-800/50 rounded-lg">
-                      <p className="text-lg font-bold text-white">
-                        {jobStatus?.processed || 0}
-                      </p>
-                      <p className="text-slate-500 text-xs">تمت معالجته</p>
-                    </div>
-                    <div className="text-center p-2 bg-green-500/10 rounded-lg border border-green-500/20">
-                      <p className="text-lg font-bold text-green-400">
-                        {jobStatus?.successful || 0}
-                      </p>
-                      <p className="text-slate-500 text-xs">نجح</p>
-                    </div>
-                    <div className="text-center p-2 bg-red-500/10 rounded-lg border border-red-500/20">
-                      <p className="text-lg font-bold text-red-400">
-                        {jobStatus?.failed || 0}
-                      </p>
-                      <p className="text-slate-500 text-xs">فشل</p>
-                    </div>
-                  </div>
-
-                  {/* Recent Results */}
-                  {jobStatus?.results?.length > 0 && (
-                    <div className="max-h-32 overflow-y-auto space-y-1">
-                      {jobStatus.results.slice(-3).map((result, index) => (
-                        <div
-                          key={index}
-                          className={`p-2 rounded-lg text-xs flex items-center gap-2 ${
-                            result.success
-                              ? "bg-green-500/10 text-green-300"
-                              : "bg-red-500/10 text-red-300"
-                          }`}
-                        >
-                          {result.success ? (
-                            <svg
-                              className="w-3 h-3 flex-shrink-0"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M5 13l4 4L19 7"
-                              />
-                            </svg>
-                          ) : (
-                            <svg
-                              className="w-3 h-3 flex-shrink-0"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M6 18L18 6M6 6l12 12"
-                              />
-                            </svg>
-                          )}
-                          <span className="truncate">
-                            {result.title || result.url}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </motion.div>
-    </AnimatePresence>
+        )}
+      </div>
+    </aside>
   );
 }

@@ -1,8 +1,10 @@
-import { motion, AnimatePresence } from "framer-motion";
-import { useLanguage } from "../i18n/LanguageContext";
+import { WarningCircle } from "@phosphor-icons/react";
+import { Dialog } from "./ui/Dialog";
+import { Button } from "./ui/Button";
+import { useLanguage } from "../i18n";
 
 /**
- * Confirmation dialog component
+ * Confirmation dialog component backed by accessible Dialog primitive
  * Used for delete confirmations and other destructive actions
  */
 export default function ConfirmDialog({
@@ -14,97 +16,57 @@ export default function ConfirmDialog({
   confirmLabel,
   cancelLabel,
   variant = "danger",
+  isLoading = false,
 }) {
-  const { t, isRTL } = useLanguage();
+  const { t } = useLanguage();
 
-  const displayTitle = title || t("dashboard.deleteConfirm");
-  const displayMessage = message || t("dashboard.deleteMessage");
-  const displayConfirmLabel = confirmLabel || t("delete");
-  const displayCancelLabel = cancelLabel || t("cancel");
+  const displayTitle = title || t("dashboard.deleteConfirm") || "Confirm Action";
+  const displayMessage = message || t("dashboard.deleteMessage") || "Are you sure?";
+  const displayConfirmLabel = confirmLabel || t("delete") || "Confirm";
+  const displayCancelLabel = cancelLabel || t("cancel") || "Cancel";
 
-  const variants = {
-    danger: "bg-red-500 hover:bg-red-600",
-    warning: "bg-yellow-500 hover:bg-yellow-600",
-    primary: "bg-purple-500 hover:bg-purple-600",
-  };
+  const buttonVariant =
+    variant === "danger" ? "danger" : variant === "warning" ? "primary" : "primary";
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-          />
-
-          {/* Dialog */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            className="relative w-full max-w-sm glass rounded-2xl p-6 shadow-2xl"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="dialog-title"
-            aria-describedby="dialog-description"
-            dir={isRTL ? "rtl" : "ltr"}
-          >
-            {/* Icon */}
-            <div className="w-12 h-12 mx-auto mb-4 bg-red-500/20 rounded-full flex items-center justify-center">
-              <svg
-                className="w-6 h-6 text-red-400"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                />
-              </svg>
-            </div>
-
-            {/* Content */}
-            <h3
-              id="dialog-title"
-              className="text-lg font-semibold text-white text-center mb-2"
-            >
-              {displayTitle}
-            </h3>
-            <p
-              id="dialog-description"
-              className="text-slate-400 text-sm text-center mb-6"
-            >
-              {displayMessage}
-            </p>
-
-            {/* Buttons */}
-            <div className="flex gap-3">
-              <button
-                onClick={onClose}
-                className="flex-1 px-4 py-2.5 bg-slate-700 text-white font-medium rounded-xl hover:bg-slate-600 transition-colors"
-              >
-                {displayCancelLabel}
-              </button>
-              <button
-                onClick={() => {
-                  onConfirm();
-                  onClose();
-                }}
-                className={`flex-1 px-4 py-2.5 text-white font-medium rounded-xl transition-colors ${variants[variant]}`}
-              >
-                {displayConfirmLabel}
-              </button>
-            </div>
-          </motion.div>
+    <Dialog
+      isOpen={isOpen}
+      onClose={onClose}
+      title={displayTitle}
+      maxWidth="max-w-md"
+      closeLabel={displayCancelLabel}
+    >
+      <div className="space-y-5">
+        <div className="flex items-start gap-3.5">
+          <div className="w-10 h-10 rounded-full bg-[var(--color-danger-bg)] border border-[var(--color-danger-border)] text-[var(--color-danger-text)] flex items-center justify-center shrink-0">
+            <WarningCircle size={22} weight="bold" aria-hidden="true" />
+          </div>
+          <p className="text-xs sm:text-sm text-[var(--color-muted-foreground)] leading-relaxed pt-1">
+            {displayMessage}
+          </p>
         </div>
-      )}
-    </AnimatePresence>
+
+        <div className="flex items-center justify-end gap-3 pt-3 border-t border-[var(--color-border-subtle)]">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={onClose}
+            disabled={isLoading}
+          >
+            {displayCancelLabel}
+          </Button>
+          <Button
+            variant={buttonVariant}
+            size="sm"
+            isLoading={isLoading}
+            onClick={() => {
+              onConfirm();
+            }}
+          >
+            {displayConfirmLabel}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
   );
 }
