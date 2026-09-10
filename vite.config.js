@@ -15,8 +15,8 @@ export default defineConfig({
         name: "AnyMovie - Stream & Download",
         short_name: "AnyMovie",
         description: "Stream and download movies for free",
-        theme_color: "#0f172a",
-        background_color: "#0f172a",
+        theme_color: "#000000",
+        background_color: "#000000",
         display: "standalone",
         orientation: "portrait-primary",
         scope: "/",
@@ -93,5 +93,11 @@ export default defineConfig({
         },
       },
     },
+  },
+  test: {
+    globals: true,
+    environment: "jsdom",
+    setupFiles: "./src/test/setup.js",
+    include: ["src/**/*.{test,spec}.{js,jsx}"],
   },
 });
