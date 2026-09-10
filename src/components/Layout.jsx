@@ -1,78 +1,74 @@
-import { motion } from "framer-motion";
+import { useEffect, useRef } from "react";
+import { useLocation } from "react-router-dom";
 import Navbar from "./Navbar";
 import InstallPrompt from "./InstallPrompt";
 import { useLanguage } from "../i18n";
 
 /**
- * المكون الرئيسي للتخطيط الذي يغلف جميع الصفحات
- * يتضمن شريط التنقل ومنطقة المحتوى الرئيسية
+ * Shell Layout - 100dvh, skip-link, route focus management, and restrained footer
  */
 export default function Layout({ children }) {
   const { t } = useLanguage();
+  const location = useLocation();
+  const mainRef = useRef(null);
+
+  // Focus management on route changes
+  useEffect(() => {
+    if (mainRef.current) {
+      mainRef.current.focus({ preventScroll: true });
+    }
+  }, [location.pathname]);
 
   return (
-    <div className="min-h-screen bg-slate-900 flex flex-col">
+    <div className="min-h-[100dvh] bg-[var(--color-background)] text-[var(--color-foreground)] flex flex-col selection:bg-[var(--color-accent)] selection:text-white">
+      {/* Skip to Content */}
+      <a href="#main-content" className="skip-link">
+        {t("nav.skipToContent")}
+      </a>
+
+      {/* Main Header Masthead */}
       <Navbar />
 
-      {/* المحتوى الرئيسي مع انتقالات الصفحات */}
-      <motion.main
-        className="flex-1 pt-16 sm:pt-20"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.3 }}
+      {/* Main Content Area */}
+      <main
+        id="main-content"
+        ref={mainRef}
+        tabIndex={-1}
+        className="flex-1 pt-14 sm:pt-16 outline-none focus:outline-none flex flex-col"
       >
         {children}
-      </motion.main>
+      </main>
 
-      {/* رسالة تثبيت التطبيق */}
+      {/* Non-blocking PWA install prompt */}
       <InstallPrompt />
 
-      {/* التذييل */}
-      <footer className="py-8 px-4 border-t border-slate-800/50 bg-slate-900/50">
+      {/* Editorial Footer */}
+      <footer className="py-6 sm:py-8 px-4 border-t border-[var(--color-border-subtle)] bg-[#050508] mt-auto">
         <div className="max-w-7xl mx-auto">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm">
             {/* Logo & Brand */}
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8">
+            <div className="flex items-center gap-2">
+              <div className="w-5 h-5 shrink-0" aria-hidden="true">
                 <svg viewBox="0 0 48 48" className="w-full h-full">
-                  <defs>
-                    <linearGradient
-                      id="footerGradient"
-                      x1="0%"
-                      y1="0%"
-                      x2="100%"
-                      y2="100%"
-                    >
-                      <stop offset="0%" stopColor="#a855f7" />
-                      <stop offset="100%" stopColor="#ec4899" />
-                    </linearGradient>
-                  </defs>
-                  <circle
-                    cx="24"
-                    cy="24"
-                    r="22"
-                    fill="url(#footerGradient)"
-                    opacity="0.8"
-                  />
-                  <circle cx="24" cy="24" r="17" fill="#0f172a" />
-                  <path
-                    d="M20 15 L20 33 L35 24 Z"
-                    fill="url(#footerGradient)"
-                  />
+                  <circle cx="24" cy="24" r="22" fill="#0F0F23" stroke="#312E81" strokeWidth="2" />
+                  <circle cx="24" cy="24" r="16" fill="#000000" />
+                  <path d="M21 16 L21 32 L33 24 Z" fill="#E11D48" />
                 </svg>
               </div>
-              <span className="text-lg font-bold text-white">
-                Any<span className="text-purple-400">Movie</span>
+              <span className="font-semibold text-white tracking-tight">
+                Any<span className="text-[var(--color-accent)]">Movie</span>
               </span>
             </div>
 
             {/* Copyright */}
-            <p className="text-slate-500 text-sm text-center">
+            <p className="text-[var(--color-muted-foreground)] text-center">
               © {new Date().getFullYear()} AnyMovie. {t("footer.rights")}.
             </p>
 
-            {/* Disclaimer */}
-            <p className="text-slate-600 text-xs">{t("footer.disclaimer")}</p>
+            {/* Factual Disclaimer */}
+            <p className="text-[var(--color-muted-subtle)] text-xs text-center sm:text-right">
+              {t("footer.disclaimer")}
+            </p>
           </div>
         </div>
       </footer>

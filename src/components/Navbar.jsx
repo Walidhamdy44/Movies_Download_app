@@ -1,30 +1,33 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { Translate, SignOut, List, X } from "@phosphor-icons/react";
 import { useAuth } from "../hooks/useAuth";
 import { useLanguage } from "../i18n";
 
 /**
- * Navigation bar with glass effect and language toggle
+ * Navigation masthead - Midnight Film Index
+ * High-contrast, OLED cinema dark, accessible bilingual navigation
  */
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const location = useLocation();
+
   const [prevLocationKey, setPrevLocationKey] = useState(location.key);
   if (location.key !== prevLocationKey) {
     setPrevLocationKey(location.key);
     setIsMobileMenuOpen(false);
   }
+
   const { authenticated, logout, user } = useAuth();
   const { t, language, toggleLanguage, isRTL } = useLanguage();
 
-  // Scroll effect
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
+      setIsScrolled(window.scrollY > 12);
     };
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -35,194 +38,167 @@ export default function Navbar() {
   ];
 
   return (
-    <nav
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        isScrolled ? "glass shadow-lg shadow-slate-900/50" : "bg-transparent"
+    <header
+      className={`fixed top-0 inset-x-0 z-[var(--z-header)] transition-colors duration-200 ${
+        isScrolled
+          ? "bg-black/95 border-b border-[var(--color-border-subtle)] shadow-[var(--shadow-md)] backdrop-blur-md"
+          : "bg-black/80 border-b border-white/5 backdrop-blur-sm"
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 sm:h-20">
-          {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 group">
-            <motion.div
-              whileHover={{ scale: 1.05 }}
-              className="relative w-9 h-9 sm:w-11 sm:h-11"
-            >
-              {/* Play button triangle inside film reel */}
-              <svg viewBox="0 0 48 48" className="w-full h-full">
-                {/* Outer ring gradient */}
-                <defs>
-                  <linearGradient
-                    id="logoGradient"
-                    x1="0%"
-                    y1="0%"
-                    x2="100%"
-                    y2="100%"
-                  >
-                    <stop offset="0%" stopColor="#a855f7" />
-                    <stop offset="100%" stopColor="#ec4899" />
-                  </linearGradient>
-                </defs>
-                {/* Film reel circle */}
-                <circle cx="24" cy="24" r="22" fill="url(#logoGradient)" />
-                {/* Inner dark circle */}
-                <circle cx="24" cy="24" r="17" fill="#0f172a" />
-                {/* Play triangle */}
-                <path d="M20 15 L20 33 L35 24 Z" fill="url(#logoGradient)" />
-                {/* Film perforations */}
-                <circle cx="24" cy="5" r="2" fill="#0f172a" />
-                <circle cx="24" cy="43" r="2" fill="#0f172a" />
-                <circle cx="5" cy="24" r="2" fill="#0f172a" />
-                <circle cx="43" cy="24" r="2" fill="#0f172a" />
+        <div className="flex items-center justify-between h-14 sm:h-16">
+          {/* Brand */}
+          <Link
+            to="/"
+            className="flex items-center gap-2.5 group select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-black rounded-[var(--radius-sm)]"
+            aria-label={t("appName")}
+          >
+            <div className="relative w-8 h-8 sm:w-9 sm:h-9 shrink-0 flex items-center justify-center">
+              <svg viewBox="0 0 48 48" className="w-full h-full" aria-hidden="true">
+                <circle cx="24" cy="24" r="22" fill="#0F0F23" stroke="#312E81" strokeWidth="2" />
+                <circle cx="24" cy="24" r="16" fill="#000000" />
+                <path d="M21 16 L21 32 L33 24 Z" fill="#E11D48" />
+                <circle cx="24" cy="6" r="2" fill="#E11D48" />
+                <circle cx="24" cy="42" r="2" fill="#E11D48" />
+                <circle cx="6" cy="24" r="2" fill="#E11D48" />
+                <circle cx="42" cy="24" r="2" fill="#E11D48" />
               </svg>
-            </motion.div>
-            <div className="flex flex-col">
-              <span className="text-lg sm:text-xl font-bold text-white leading-tight">
-                Any
-                <span className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-                  Movie
-                </span>
-              </span>
             </div>
+            <span className="text-lg sm:text-xl font-bold tracking-tight text-white">
+              Any<span className="text-[var(--color-accent)]">Movie</span>
+            </span>
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden sm:flex items-center gap-4">
-            {navLinks.map((link) => (
-              <Link
-                key={link.to}
-                to={link.to}
-                className={`relative px-3 py-2 text-sm font-medium transition-colors ${
-                  location.pathname === link.to
-                    ? "text-white"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                {link.label}
-                {location.pathname === link.to && (
-                  <motion.div
-                    layoutId="navIndicator"
-                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-purple-500 to-pink-500"
-                  />
-                )}
-              </Link>
-            ))}
+          <nav className="hidden sm:flex items-center gap-1.5" aria-label="Main navigation">
+            {navLinks.map((link) => {
+              const isCurrent = location.pathname === link.to;
+              return (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  aria-current={isCurrent ? "page" : undefined}
+                  className={`px-3 py-1.5 text-sm font-medium rounded-[var(--radius-md)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] ${
+                    isCurrent
+                      ? "text-white bg-[rgba(255,255,255,0.08)] border border-[rgba(255,255,255,0.12)]"
+                      : "text-[var(--color-muted-foreground)] hover:text-white hover:bg-[rgba(255,255,255,0.04)]"
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+
+            <div className="h-4 w-px bg-[var(--color-border-subtle)] mx-2" aria-hidden="true" />
 
             {/* Language Toggle */}
             <button
+              type="button"
               onClick={toggleLanguage}
-              className="px-3 py-2 text-sm font-medium text-slate-400 hover:text-white transition-colors flex items-center gap-1"
-              title={t("language.switchTo")}
+              aria-label={language === "en" ? t("language.switchToAr") : t("language.switchToEn")}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-[var(--color-muted-foreground)] hover:text-white rounded-[var(--radius-md)] border border-transparent hover:border-[var(--color-border-subtle)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] cursor-pointer"
             >
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"
-                />
-              </svg>
-              {language === "en" ? "عربي" : "EN"}
+              <Translate size={16} aria-hidden="true" />
+              <span>{language === "en" ? "العربية" : "English"}</span>
             </button>
 
             {authenticated && (
-              <>
-                <span className="text-slate-500 text-sm">{user?.username}</span>
+              <div className="flex items-center gap-2 ltr:ml-2 rtl:mr-2">
+                <span className="text-xs text-[var(--color-muted-foreground)] tabular-nums px-2 py-1 bg-[var(--color-muted)] rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] max-w-[120px] truncate">
+                  {user?.username || t("dashboard.admin")}
+                </span>
                 <button
+                  type="button"
                   onClick={logout}
-                  className="px-4 py-2 text-sm font-medium text-slate-400 hover:text-white transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[var(--color-muted-foreground)] hover:text-[var(--color-danger-text)] rounded-[var(--radius-md)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] cursor-pointer"
                 >
-                  {t("nav.logout")}
+                  <SignOut size={16} aria-hidden="true" />
+                  <span>{t("nav.logout")}</span>
                 </button>
-              </>
+              </div>
             )}
-          </div>
+          </nav>
 
-          {/* Mobile Menu Button */}
-          <div className="flex items-center gap-2 sm:hidden">
-            {/* Language Toggle Mobile */}
+          {/* Mobile Navigation Controls */}
+          <div className="flex items-center gap-1 sm:hidden">
             <button
+              type="button"
               onClick={toggleLanguage}
-              className="p-2 text-slate-400 hover:text-white transition-colors"
+              aria-label={language === "en" ? t("language.switchToAr") : t("language.switchToEn")}
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-xs font-semibold text-[var(--color-muted-foreground)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] rounded-[var(--radius-md)] cursor-pointer"
             >
-              {language === "en" ? "عربي" : "EN"}
+              <Translate size={18} aria-hidden="true" className="inline ltr:mr-1 rtl:ml-1" />
+              <span>{language === "en" ? "عربي" : "EN"}</span>
             </button>
 
             <button
+              type="button"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-2 text-slate-400 hover:text-white transition-colors"
-              aria-label="Toggle menu"
+              aria-label={isMobileMenuOpen ? t("nav.closeMenu") : t("nav.openMenu")}
               aria-expanded={isMobileMenuOpen}
+              aria-controls="mobile-navigation"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[var(--color-muted-foreground)] hover:text-white rounded-[var(--radius-md)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] cursor-pointer"
             >
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                {isMobileMenuOpen ? (
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                ) : (
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 6h16M4 12h16M4 18h16"
-                  />
-                )}
-              </svg>
+              {isMobileMenuOpen ? (
+                <X size={22} aria-hidden="true" />
+              ) : (
+                <List size={22} aria-hidden="true" />
+              )}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile Menu */}
+      {/* Mobile Navigation Menu */}
       <AnimatePresence>
         {isMobileMenuOpen && (
           <motion.div
+            id="mobile-navigation"
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2 }}
-            className="sm:hidden glass border-t border-slate-700/50 overflow-hidden"
+            transition={{ duration: 0.15 }}
+            className="sm:hidden bg-[#0c0c0d] border-t border-[var(--color-border-subtle)] overflow-hidden"
           >
-            <div className="px-4 py-4 space-y-2">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.to}
-                  to={link.to}
-                  className={`block px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
-                    location.pathname === link.to
-                      ? "bg-purple-500/20 text-white"
-                      : "text-slate-400 hover:bg-slate-800 hover:text-white"
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              ))}
+            <div className="px-4 py-3 space-y-1">
+              {navLinks.map((link) => {
+                const isCurrent = location.pathname === link.to;
+                return (
+                  <Link
+                    key={link.to}
+                    to={link.to}
+                    aria-current={isCurrent ? "page" : undefined}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className={`flex items-center min-h-[44px] px-3.5 rounded-[var(--radius-md)] text-sm font-medium transition-colors ${
+                      isCurrent
+                        ? "bg-[rgba(225,29,72,0.15)] text-[var(--color-foreground)] border border-[rgba(225,29,72,0.3)]"
+                        : "text-[var(--color-muted-foreground)] hover:bg-[#181818] hover:text-white"
+                    }`}
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
 
               {authenticated && (
                 <button
-                  onClick={logout}
-                  className={`w-full ${isRTL ? "text-right" : "text-left"} px-4 py-3 rounded-lg text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition-colors`}
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    logout();
+                  }}
+                  className={`w-full flex items-center gap-2 min-h-[44px] px-3.5 rounded-[var(--radius-md)] text-sm font-medium text-[var(--color-muted-foreground)] hover:bg-[#181818] hover:text-[var(--color-danger-text)] transition-colors ${
+                    isRTL ? "text-right" : "text-left"
+                  }`}
                 >
-                  {t("nav.logout")}
+                  <SignOut size={18} aria-hidden="true" />
+                  <span>{t("nav.logout")}</span>
                 </button>
               )}
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-    </nav>
+    </header>
   );
 }

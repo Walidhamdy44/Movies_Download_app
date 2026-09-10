@@ -26,6 +26,9 @@ export const translations = {
       login: "Login",
       logout: "Logout",
       register: "Register",
+      skipToContent: "Skip to main content",
+      openMenu: "Open navigation menu",
+      closeMenu: "Close navigation menu",
     },
 
     // Home page
@@ -151,6 +154,21 @@ export const translations = {
       en: "English",
       ar: "العربية",
       switchTo: "Switch to",
+      switchToAr: "Switch language to Arabic",
+      switchToEn: "Switch language to English",
+    },
+
+    // PWA
+    pwa: {
+      title: "Install AnyMovie",
+      desc: "Install the app for faster access and offline playback support.",
+      install: "Install App",
+      dismiss: "Dismiss",
+      iosTitle: "Install AnyMovie on iOS",
+      iosStep1: "Tap the Share button at the bottom of the screen.",
+      iosStep2: "Scroll down and select 'Add to Home Screen'.",
+      iosStep3: "Tap 'Add' in the top-right corner to confirm.",
+      iosGotIt: "Got it",
     },
 
     // Footer
@@ -183,6 +201,9 @@ export const translations = {
       login: "تسجيل الدخول",
       logout: "تسجيل الخروج",
       register: "إنشاء حساب",
+      skipToContent: "الانتقال إلى المحتوى الرئيسي",
+      openMenu: "فتح قائمة التنقل",
+      closeMenu: "إغلاق قائمة التنقل",
     },
 
     // Home page
@@ -307,6 +328,21 @@ export const translations = {
       en: "English",
       ar: "العربية",
       switchTo: "تبديل إلى",
+      switchToAr: "تبديل اللغة إلى العربية",
+      switchToEn: "تبديل اللغة إلى الإنجليزية",
+    },
+
+    // PWA
+    pwa: {
+      title: "تثبيت AnyMovie",
+      desc: "ثبّت التطبيق لتشغيل أسرع ودعم المشاهدة بدون إنترنت.",
+      install: "تثبيت التطبيق",
+      dismiss: "تجاهل",
+      iosTitle: "تثبيت AnyMovie على iOS",
+      iosStep1: "اضغط على زر المشاركة في أسفل الشاشة.",
+      iosStep2: "مرر للأسفل واختر 'إضافة إلى الشاشة الرئيسية'.",
+      iosStep3: "اضغط 'إضافة' في الزاوية العلوية للتأكيد.",
+      iosGotIt: "فهمت",
     },
 
     // Footer
