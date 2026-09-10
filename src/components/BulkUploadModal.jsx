@@ -128,8 +128,8 @@ export default function BulkUploadModal({ isOpen, onClose, onSubmit }) {
           </p>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-[var(--color-border-subtle)]">
+        {/* Action Buttons - Docked at bottom so actions are always visible */}
+        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 sm:-mx-6 sm:-mb-6 p-4 sm:p-5 bg-[var(--color-card)]/95 backdrop-blur-md border-t border-[var(--color-border)] flex items-center justify-end gap-3 mt-4">
           <Button variant="secondary" size="sm" onClick={handleClose}>
             {t("cancel")}
           </Button>

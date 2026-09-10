@@ -99,7 +99,7 @@ export function Dialog({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-4 bg-black/85 transition-opacity"
+      className="fixed inset-0 z-[var(--z-modal)] p-3 sm:p-4 md:p-6 bg-black/85 flex items-center justify-center overflow-y-auto transition-opacity"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
@@ -114,10 +114,10 @@ export function Dialog({
         aria-labelledby={title ? titleId : undefined}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className={`w-full ${maxWidth} bg-[var(--color-card)] border border-[var(--color-border)] rounded-[var(--radius-xl)] shadow-[var(--shadow-xl)] text-[var(--color-card-foreground)] outline-none overflow-hidden animate-in fade-in zoom-in-95 duration-150`}
+        className={`w-full ${maxWidth} max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-3.5rem)] flex flex-col my-auto bg-[var(--color-card)] border border-[var(--color-border)] rounded-[var(--radius-xl)] shadow-[var(--shadow-xl)] text-[var(--color-card-foreground)] outline-none overflow-hidden animate-in fade-in zoom-in-95 duration-150`}
       >
         {(title || showClose) && (
-          <div className="flex items-start justify-between p-4 sm:p-5 border-b border-[var(--color-border-subtle)] gap-4">
+          <div className="flex items-start justify-between p-4 sm:p-5 border-b border-[var(--color-border-subtle)] gap-4 shrink-0">
             <div className="space-y-1">
               {title && (
                 <h2 id={titleId} className="text-lg font-semibold text-white tracking-tight">
@@ -142,7 +142,9 @@ export function Dialog({
           </div>
         )}
 
-        <div className="p-4 sm:p-6">{children}</div>
+        <div className="p-4 sm:p-6 overflow-y-auto overscroll-contain flex-1 min-h-0">
+          {children}
+        </div>
       </div>
     </div>,
     document.body
