@@ -1,17 +1,7 @@
-import {
-  useState,
-  useEffect,
-  useCallback,
-  createContext,
-  useContext,
-} from "react";
+import { useState, useEffect, useCallback } from "react";
 import api from "../services/api";
 import { TOKEN_KEY, USER_KEY } from "../config/api";
-
-/**
- * Auth Context for global authentication state
- */
-const AuthContext = createContext(null);
+import { AuthContext } from "./AuthContext";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -29,7 +19,7 @@ export function AuthProvider({ children }) {
           const userData = await api.getMe();
           setUser(userData);
           localStorage.setItem(USER_KEY, JSON.stringify(userData));
-        } catch (error) {
+        } catch {
           // Token invalid, clear storage
           console.log("Token invalid, logging out");
           api.logout();
@@ -88,12 +78,4 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
-  return context;
-}
-
-export default useAuth;
+export default AuthProvider;
