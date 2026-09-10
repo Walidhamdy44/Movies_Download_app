@@ -1,36 +1,35 @@
 import { useState, useEffect, useCallback } from "react";
 
+function checkIsStandalone() {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator?.standalone === true
+  );
+}
+
+function checkIsIOS() {
+  if (typeof window === "undefined") return false;
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+}
+
 /**
  * Custom hook for PWA installation functionality
  * Handles the install prompt across different browsers
  */
 export function usePWA() {
   const [installPrompt, setInstallPrompt] = useState(null);
-  const [isInstallable, setIsInstallable] = useState(false);
-  const [isInstalled, setIsInstalled] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
+  const [isInstalled, setIsInstalled] = useState(checkIsStandalone);
+  const [isIOS] = useState(checkIsIOS);
+  const [isInstallable, setIsInstallable] = useState(() => {
+    if (checkIsStandalone()) return false;
+    return checkIsIOS();
+  });
 
   useEffect(() => {
-    // Check if already installed (standalone mode)
-    const isStandalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      window.navigator.standalone === true;
-
-    if (isStandalone) {
-      setIsInstalled(true);
-      return;
-    }
-
-    // Check if iOS (needs manual install instructions)
-    const isIOSDevice =
-      /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-    setIsIOS(isIOSDevice);
-
-    // On iOS, show installable if not in standalone mode
-    if (isIOSDevice) {
-      setIsInstallable(true);
-      return;
-    }
+    if (isInstalled) return;
 
     // Listen for the beforeinstallprompt event (Chrome/Edge/Samsung)
     const handleBeforeInstall = (e) => {
@@ -53,7 +52,7 @@ export function usePWA() {
       window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
       window.removeEventListener("appinstalled", handleAppInstalled);
     };
-  }, []);
+  }, [isInstalled]);
 
   // Trigger the install prompt
   const promptInstall = useCallback(async () => {
