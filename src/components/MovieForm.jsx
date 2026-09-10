@@ -1,120 +1,101 @@
-import { useState, useEffect } from "react";
-import { useLanguage } from "../i18n/LanguageContext";
+import { useState } from "react";
+import { CloudArrowDown, FilmReel, Image, LinkSimple, WarningCircle } from "@phosphor-icons/react";
+import { useLanguage } from "../i18n";
 import { isValidUrl } from "../utils/helpers";
 import { API_BASE_URL } from "../config/api";
+import { Field, Input, Textarea } from "./ui/Input";
+import { Button } from "./ui/Button";
+import { Badge } from "./ui/Badge";
 
-/**
- * Detect website type from URL
- */
 function detectWebsiteType(url) {
   if (!url) return null;
   const lowerUrl = url.toLowerCase();
   if (lowerUrl.includes("wecima")) return "wecima";
   if (lowerUrl.includes("egydead")) return "egydead";
-  return "unknown";
+  return null;
 }
 
-/**
- * Movie form component - Paste URL and auto-fetch data
- * Supports both EgyDead and Wecima URLs
- * Uses the FAST /extract/info endpoint (movie info only, no download links)
- */
+function getInitialFormData(movie) {
+  return {
+    name: movie?.name || "",
+    name_ar: movie?.name_ar || "",
+    poster_url: movie?.poster_url || "",
+    movie_url: movie?.movie_url || "",
+    year: movie?.year || "",
+    quality: movie?.quality || "",
+    rating: movie?.rating || "",
+    duration: movie?.duration || "",
+    genres: Array.isArray(movie?.genres)
+      ? movie.genres.join(", ")
+      : movie?.genres || "",
+    description: movie?.description || "",
+    description_ar: movie?.description_ar || "",
+    download_links: movie?.download_links || [],
+  };
+}
+
 export default function MovieForm({
   movie = null,
   onSubmit,
   onCancel,
   isLoading = false,
 }) {
-  const { isRTL } = useLanguage();
+  const { language, t } = useLanguage();
 
-  const [formData, setFormData] = useState({
-    name: "",
-    name_ar: "",
-    poster_url: "",
-    movie_url: "",
-    year: "",
-    quality: "",
-    rating: "",
-    duration: "",
-    genres: "",
-    description: "",
-    description_ar: "",
-    download_links: [],
-  });
+  const [formData, setFormData] = useState(() => getInitialFormData(movie));
+  const [prevMovie, setPrevMovie] = useState(movie);
   const [errors, setErrors] = useState({});
   const [isFetching, setIsFetching] = useState(false);
-  const [fetchStatus, setFetchStatus] = useState("");
-  const [detectedSite, setDetectedSite] = useState(null);
+  const [fetchStatus, setFetchStatus] = useState(null);
+  const [previewError, setPreviewError] = useState(false);
 
-  // Fill form when editing
-  useEffect(() => {
-    if (movie) {
-      setFormData({
-        name: movie.name || "",
-        name_ar: movie.name_ar || "",
-        poster_url: movie.poster_url || "",
-        movie_url: movie.movie_url || "",
-        year: movie.year || "",
-        quality: movie.quality || "",
-        rating: movie.rating || "",
-        duration: movie.duration || "",
-        genres: Array.isArray(movie.genres)
-          ? movie.genres.join(", ")
-          : movie.genres || "",
-        description: movie.description || "",
-        description_ar: movie.description_ar || "",
-        download_links: movie.download_links || [],
-      });
-      setDetectedSite(detectWebsiteType(movie.movie_url));
-    }
-  }, [movie]);
+  if (movie !== prevMovie) {
+    setPrevMovie(movie);
+    setFormData(getInitialFormData(movie));
+  }
+
+  const detectedSite = detectWebsiteType(formData.movie_url);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
     if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: "" }));
+      setErrors((prev) => ({ ...prev, [name]: undefined }));
     }
-    setFetchStatus("");
-
-    // Auto-detect site when URL changes
-    if (name === "movie_url") {
-      setDetectedSite(detectWebsiteType(value));
+    if (name === "poster_url") {
+      setPreviewError(false);
     }
   };
 
-  // Fetch movie data from URL using Railway API (FAST endpoint - info only)
-  // Auto-detects website type (egydead vs wecima)
   const handleFetchData = async () => {
     if (!formData.movie_url.trim()) {
-      setErrors({ movie_url: "URL is required" });
+      setErrors((prev) => ({
+        ...prev,
+        movie_url: language === "ar" ? "الرابط مطلوب" : "URL is required",
+      }));
       return;
     }
     if (!isValidUrl(formData.movie_url)) {
-      setErrors({ movie_url: "Invalid URL" });
+      setErrors((prev) => ({
+        ...prev,
+        movie_url: language === "ar" ? "رابط غير صالح" : "Invalid URL",
+      }));
       return;
     }
 
     setIsFetching(true);
-    const siteType = detectWebsiteType(formData.movie_url);
-    setDetectedSite(siteType);
-
-    const siteLabel =
-      siteType === "wecima"
-        ? "Wecima"
-        : siteType === "egydead"
-          ? "EgyDead"
-          : "Unknown site";
-    setFetchStatus(`⏳ Connecting to server... (${siteLabel})`);
+    setFetchStatus({
+      type: "info",
+      message:
+        language === "ar"
+          ? "جاري جلب معلومات الفيلم من السيرفر..."
+          : "Fetching movie metadata from source...",
+    });
 
     try {
-      // Use FAST /extract/info endpoint - it auto-detects the website type
       const url = `${API_BASE_URL}/extract/info?url=${encodeURIComponent(formData.movie_url)}`;
-
-      setFetchStatus(`⏳ Fetching movie info... (30-60 sec)`);
-
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 120000); // 2 min timeout
+      const timeoutId = setTimeout(() => controller.abort(), 120000);
 
       const response = await fetch(url, {
         method: "GET",
@@ -131,393 +112,381 @@ export default function MovieForm({
       const result = await response.json();
 
       if (result.success && result.movie) {
-        const movieInfo = result.movie;
-
-        // For wecima, download links are already decoded and included
+        const info = result.movie;
         const downloadLinks = result.download_links || [];
 
         setFormData((prev) => ({
           ...prev,
-          name: movieInfo.title || prev.name,
-          year: movieInfo.year || prev.year,
-          quality: movieInfo.quality || prev.quality,
-          rating: movieInfo.rating || prev.rating,
-          poster_url: movieInfo.image || prev.poster_url,
-          duration: movieInfo.duration || prev.duration,
-          genres: movieInfo.genres?.length
-            ? movieInfo.genres.join(", ")
-            : prev.genres,
+          name: info.title || prev.name,
+          year: info.year || prev.year,
+          quality: info.quality || prev.quality,
+          rating: info.rating || prev.rating,
+          poster_url: info.image || prev.poster_url,
+          duration: info.duration || prev.duration,
+          genres: info.genres?.length ? info.genres.join(", ") : prev.genres,
           download_links:
             downloadLinks.length > 0 ? downloadLinks : prev.download_links,
         }));
-
-        const linksMsg =
-          downloadLinks.length > 0
-            ? `${downloadLinks.length} download links ready`
-            : `${result.total_links} download links available`;
-
-        setFetchStatus(`✅ Movie data loaded! (${linksMsg})`);
+        setPreviewError(false);
+        setFetchStatus({
+          type: "success",
+          message:
+            language === "ar"
+              ? "تم جلب البيانات بنجاح!"
+              : "Movie metadata fetched successfully!",
+        });
       } else {
-        setFetchStatus("⚠️ " + (result.message || "Could not extract data"));
+        setFetchStatus({
+          type: "warning",
+          message:
+            result.message ||
+            (language === "ar"
+              ? "تعذر استخراج البيانات من الرابط"
+              : "Could not extract data from URL"),
+        });
       }
     } catch (err) {
-      console.error("Fetch error:", err);
-      if (err.name === "AbortError") {
-        setFetchStatus("❌ Timeout - try again or fill manually");
-      } else {
-        setFetchStatus("❌ " + (err.message || "Failed to fetch"));
-      }
+      setFetchStatus({
+        type: "error",
+        message:
+          err.name === "AbortError"
+            ? language === "ar"
+              ? "انتهت مهلة الاتصال. يرجى إدخال البيانات يدوياً."
+              : "Request timed out. Please enter details manually."
+            : err.message || (language === "ar" ? "فشل الجلب" : "Failed to fetch"),
+      });
     } finally {
       setIsFetching(false);
     }
   };
 
   const validate = () => {
-    const newErrors = {};
+    const errs = {};
     if (!formData.name.trim()) {
-      newErrors.name = "Required";
+      errs.name = language === "ar" ? "اسم الفيلم مطلوب" : "Movie title is required";
     }
     if (!formData.movie_url.trim()) {
-      newErrors.movie_url = "Required";
+      errs.movie_url = language === "ar" ? "الرابط مطلوب" : "URL is required";
     } else if (!isValidUrl(formData.movie_url)) {
-      newErrors.movie_url = "Invalid URL";
+      errs.movie_url = language === "ar" ? "رابط غير صالح" : "Invalid URL";
     }
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    setErrors(errs);
+    return Object.keys(errs).length === 0;
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (validate()) {
-      const submitData = {
-        ...formData,
-        genres: formData.genres
-          ? formData.genres
-              .split(",")
-              .map((g) => g.trim())
-              .filter(Boolean)
-          : [],
-      };
-      onSubmit(submitData);
-    }
-  };
+    if (!validate()) return;
 
-  const inputClass = (fieldName) =>
-    `w-full px-4 py-3 bg-slate-800/50 border rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 transition-all ${
-      errors[fieldName]
-        ? "border-red-500 focus:ring-red-500/20"
-        : "border-slate-700 focus:border-purple-500 focus:ring-purple-500/20"
-    }`;
-
-  // Get placeholder and label based on detected site
-  const getUrlPlaceholder = () => {
-    if (detectedSite === "wecima") return "https://wecima.cx/watch/...";
-    return "https://tv10.egydead.live/movie/...";
-  };
-
-  const getUrlLabel = () => {
-    if (detectedSite === "wecima") return "Wecima URL *";
-    if (detectedSite === "egydead") return "EgyDead URL *";
-    return "Movie URL * (EgyDead or Wecima)";
+    const payload = {
+      ...formData,
+      genres: formData.genres
+        ? formData.genres
+            .split(",")
+            .map((g) => g.trim())
+            .filter(Boolean)
+        : [],
+    };
+    onSubmit(payload);
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="space-y-4"
-      dir={isRTL ? "rtl" : "ltr"}
-    >
-      {/* Movie URL with Fetch Button */}
-      <div>
-        <label
-          htmlFor="movie_url"
-          className="block text-sm font-medium text-slate-300 mb-1.5"
-        >
-          {getUrlLabel()}
+    <form onSubmit={handleSubmit} noValidate className="space-y-6">
+      {/* 1. Source URL & Metadata Fetch */}
+      <div className="rounded-[var(--radius-lg)] bg-[var(--color-muted)] border border-[var(--color-border-subtle)] p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <label
+            htmlFor="movie-url"
+            className="text-xs sm:text-sm font-semibold text-white flex items-center gap-1.5"
+          >
+            <LinkSimple size={16} className="text-[var(--color-accent)]" aria-hidden="true" />
+            <span>{language === "ar" ? "رابط صفحة الفيلم" : "Source Movie URL"}</span>
+            <span className="text-[var(--color-accent)]" aria-hidden="true">*</span>
+          </label>
+
           {detectedSite && (
-            <span
-              className={`ml-2 px-2 py-0.5 text-xs rounded-full ${
-                detectedSite === "wecima"
-                  ? "bg-blue-500/20 text-blue-400"
-                  : detectedSite === "egydead"
-                    ? "bg-purple-500/20 text-purple-400"
-                    : "bg-gray-500/20 text-gray-400"
-              }`}
-            >
-              {detectedSite}
-            </span>
+            <Badge variant="neutral" size="sm">
+              {detectedSite === "wecima" ? "Wecima" : "EgyDead"}
+            </Badge>
           )}
-        </label>
-        <div className="flex gap-2">
-          <input
-            type="url"
-            id="movie_url"
-            name="movie_url"
-            value={formData.movie_url}
-            onChange={handleChange}
-            placeholder={getUrlPlaceholder()}
-            className={`flex-1 ${inputClass("movie_url")}`}
-            dir="ltr"
-            disabled={isFetching}
-          />
-          <button
-            type="button"
-            onClick={handleFetchData}
-            disabled={isFetching || !formData.movie_url}
-            className="px-4 py-3 bg-gradient-to-r from-green-500 to-emerald-500 text-white font-medium rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center gap-2 whitespace-nowrap min-w-[100px] justify-center"
-          >
-            {isFetching ? (
-              <svg
-                className="w-5 h-5 animate-spin"
-                fill="none"
-                viewBox="0 0 24 24"
-              >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                />
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                />
-              </svg>
-            ) : (
-              <>
-                <svg
-                  className="w-5 h-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                  />
-                </svg>
-                Fetch
-              </>
-            )}
-          </button>
         </div>
-        {errors.movie_url && (
-          <p className="text-red-400 text-sm mt-1">{errors.movie_url}</p>
-        )}
-        {fetchStatus && (
-          <p
-            className={`text-sm mt-1 ${fetchStatus.startsWith("✅") ? "text-green-400" : fetchStatus.startsWith("❌") ? "text-red-400" : "text-yellow-400"}`}
+
+        <div className="flex flex-col sm:flex-row gap-2">
+          <div className="flex-1">
+            <Input
+              id="movie-url"
+              name="movie_url"
+              type="url"
+              value={formData.movie_url}
+              onChange={handleChange}
+              placeholder="https://tv10.egydead.live/movie/... or https://wecima.cx/watch/..."
+              error={Boolean(errors.movie_url)}
+              dir="ltr"
+            />
+            {errors.movie_url && (
+              <p className="text-xs text-[var(--color-danger-text)] mt-1">{errors.movie_url}</p>
+            )}
+          </div>
+
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            isLoading={isFetching}
+            onClick={handleFetchData}
+            icon={<CloudArrowDown size={16} weight="bold" />}
+            className="shrink-0"
           >
-            {fetchStatus}
-          </p>
+            {language === "ar" ? "جلب البيانات" : "Fetch Info"}
+          </Button>
+        </div>
+
+        {fetchStatus && (
+          <div
+            className={`p-2.5 rounded-[var(--radius-sm)] text-xs flex items-center gap-2 ${
+              fetchStatus.type === "success"
+                ? "bg-[var(--color-success-bg)] text-[var(--color-success-text)] border border-[var(--color-success-border)]"
+                : fetchStatus.type === "error"
+                ? "bg-[var(--color-danger-bg)] text-[var(--color-danger-text)] border border-[var(--color-danger-border)]"
+                : "bg-[#1e1b4b] text-[#c7d2fe] border border-[#312e81]"
+            }`}
+            role="status"
+          >
+            {fetchStatus.type === "error" && <WarningCircle size={16} className="shrink-0" />}
+            <span>{fetchStatus.message}</span>
+          </div>
         )}
-        <p className="text-xs text-slate-500 mt-1">
-          Supports: EgyDead (tv10.egydead.live) and Wecima (wecima.cx)
-        </p>
       </div>
 
-      {/* Download Links Preview (for wecima) */}
-      {formData.download_links && formData.download_links.length > 0 && (
-        <div className="bg-slate-800/30 rounded-xl p-3 border border-slate-700">
-          <p className="text-sm font-medium text-slate-300 mb-2">
-            📥 {formData.download_links.length} Download Links Ready
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {formData.download_links.slice(0, 5).map((link, idx) => (
-              <span
-                key={idx}
-                className="px-2 py-1 bg-slate-700/50 rounded text-xs text-slate-400"
-              >
-                {link.host} {link.quality && `(${link.quality})`}
-              </span>
-            ))}
-            {formData.download_links.length > 5 && (
-              <span className="px-2 py-1 text-xs text-slate-500">
-                +{formData.download_links.length - 5} more
-              </span>
+      {/* 2. Localized Identity */}
+      <div className="space-y-4">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted-subtle)] border-b border-[var(--color-border-subtle)] pb-1.5">
+          {language === "ar" ? "بيانات الفيلم الأساسية" : "Identity & Titles"}
+        </h3>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field
+            id="movie-name-en"
+            label={language === "ar" ? "اسم الفيلم (بالإنجليزية)" : "Movie Title (English)"}
+            required
+            error={errors.name}
+          >
+            {({ id }) => (
+              <Input
+                id={id}
+                name="name"
+                value={formData.name}
+                onChange={handleChange}
+                placeholder="Interstellar"
+                error={Boolean(errors.name)}
+                dir="ltr"
+              />
+            )}
+          </Field>
+
+          <Field
+            id="movie-name-ar"
+            label={language === "ar" ? "اسم الفيلم (بالعربية)" : "Movie Title (Arabic)"}
+          >
+            {({ id }) => (
+              <Input
+                id={id}
+                name="name_ar"
+                value={formData.name_ar}
+                onChange={handleChange}
+                placeholder="بين النجوم"
+                dir="rtl"
+              />
+            )}
+          </Field>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field
+            id="movie-desc-en"
+            label={language === "ar" ? "الوصف (بالإنجليزية)" : "Description (English)"}
+          >
+            {({ id }) => (
+              <Textarea
+                id={id}
+                name="description"
+                value={formData.description}
+                onChange={handleChange}
+                rows={3}
+                placeholder="Movie synopsis..."
+                dir="ltr"
+              />
+            )}
+          </Field>
+
+          <Field
+            id="movie-desc-ar"
+            label={language === "ar" ? "الوصف (بالعربية)" : "Description (Arabic)"}
+          >
+            {({ id }) => (
+              <Textarea
+                id={id}
+                name="description_ar"
+                value={formData.description_ar}
+                onChange={handleChange}
+                rows={3}
+                placeholder="نبذة عن الفيلم..."
+                dir="rtl"
+              />
+            )}
+          </Field>
+        </div>
+      </div>
+
+      {/* 3. Media & Poster */}
+      <div className="space-y-4">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted-subtle)] border-b border-[var(--color-border-subtle)] pb-1.5">
+          {language === "ar" ? "البوستر والوسائط" : "Poster & Artwork"}
+        </h3>
+
+        <div className="flex flex-col sm:flex-row gap-4 items-start">
+          <div className="flex-1 w-full">
+            <Field
+              id="movie-poster"
+              label={language === "ar" ? "رابط صورة البوستر" : "Poster Image URL"}
+            >
+              {({ id }) => (
+                <Input
+                  id={id}
+                  name="poster_url"
+                  type="url"
+                  value={formData.poster_url}
+                  onChange={handleChange}
+                  placeholder="https://image.tmdb.org/t/p/w500/..."
+                  dir="ltr"
+                />
+              )}
+            </Field>
+          </div>
+
+          {/* Reserved aspect-ratio preview */}
+          <div className="w-20 aspect-[2/3] rounded-[var(--radius-md)] bg-[#09090b] border border-[var(--color-border-subtle)] overflow-hidden shrink-0 flex items-center justify-center">
+            {formData.poster_url && !previewError ? (
+              <img
+                src={formData.poster_url}
+                alt=""
+                onError={() => setPreviewError(true)}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <Image size={24} className="text-[var(--color-muted-subtle)]" aria-hidden="true" />
             )}
           </div>
         </div>
-      )}
+      </div>
 
-      {/* Movie Name */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label
-            htmlFor="name"
-            className="block text-sm font-medium text-slate-300 mb-1.5"
-          >
-            Movie Name *
-          </label>
-          <input
-            type="text"
-            id="name"
-            name="name"
-            value={formData.name}
-            onChange={handleChange}
-            placeholder="Spider-Man Far From Home"
-            className={inputClass("name")}
-            dir="ltr"
-          />
-          {errors.name && (
-            <p className="text-red-400 text-sm mt-1">{errors.name}</p>
+      {/* 4. Release, Quality & Ratings */}
+      <div className="space-y-4">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted-subtle)] border-b border-[var(--color-border-subtle)] pb-1.5">
+          {language === "ar" ? "تفاصيل الإصدار والتصنيف" : "Metadata & Release"}
+        </h3>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <Field id="movie-year" label={language === "ar" ? "السنة" : "Year"}>
+            {({ id }) => (
+              <Input
+                id={id}
+                name="year"
+                value={formData.year}
+                onChange={handleChange}
+                placeholder="2024"
+              />
+            )}
+          </Field>
+
+          <Field id="movie-quality" label={language === "ar" ? "الجودة" : "Quality"}>
+            {({ id }) => (
+              <Input
+                id={id}
+                name="quality"
+                value={formData.quality}
+                onChange={handleChange}
+                placeholder="1080p"
+              />
+            )}
+          </Field>
+
+          <Field id="movie-rating" label={language === "ar" ? "التقييم" : "Rating"}>
+            {({ id }) => (
+              <Input
+                id={id}
+                name="rating"
+                value={formData.rating}
+                onChange={handleChange}
+                placeholder="8.5"
+              />
+            )}
+          </Field>
+
+          <Field id="movie-duration" label={language === "ar" ? "المدة" : "Duration"}>
+            {({ id }) => (
+              <Input
+                id={id}
+                name="duration"
+                value={formData.duration}
+                onChange={handleChange}
+                placeholder="120 min"
+              />
+            )}
+          </Field>
+        </div>
+
+        <Field
+          id="movie-genres"
+          label={language === "ar" ? "التصنيفات (مفصولة بفواصل)" : "Genres (comma separated)"}
+        >
+          {({ id }) => (
+            <Input
+              id={id}
+              name="genres"
+              value={formData.genres}
+              onChange={handleChange}
+              placeholder="Action, Sci-Fi, Drama"
+            />
           )}
-        </div>
-        <div>
-          <label
-            htmlFor="name_ar"
-            className="block text-sm font-medium text-slate-300 mb-1.5"
-          >
-            Arabic Name
-          </label>
-          <input
-            type="text"
-            id="name_ar"
-            name="name_ar"
-            value={formData.name_ar}
-            onChange={handleChange}
-            placeholder="سبايدرمان"
-            className={inputClass("name_ar")}
-            dir="rtl"
-          />
-        </div>
+        </Field>
       </div>
 
-      {/* Poster URL */}
-      <div>
-        <label
-          htmlFor="poster_url"
-          className="block text-sm font-medium text-slate-300 mb-1.5"
-        >
-          Poster URL
-        </label>
-        <input
-          type="url"
-          id="poster_url"
-          name="poster_url"
-          value={formData.poster_url}
-          onChange={handleChange}
-          placeholder="https://image.tmdb.org/..."
-          className={inputClass("poster_url")}
-          dir="ltr"
-        />
-      </div>
-
-      {/* Year, Quality, Rating */}
-      <div className="grid grid-cols-3 gap-4">
-        <div>
-          <label
-            htmlFor="year"
-            className="block text-sm font-medium text-slate-300 mb-1.5"
-          >
-            Year
-          </label>
-          <input
-            type="text"
-            id="year"
-            name="year"
-            value={formData.year}
-            onChange={handleChange}
-            placeholder="2019"
-            className={inputClass("year")}
-          />
-        </div>
-        <div>
-          <label
-            htmlFor="quality"
-            className="block text-sm font-medium text-slate-300 mb-1.5"
-          >
-            Quality
-          </label>
-          <input
-            type="text"
-            id="quality"
-            name="quality"
-            value={formData.quality}
-            onChange={handleChange}
-            placeholder="1080p"
-            className={inputClass("quality")}
-          />
-        </div>
-        <div>
-          <label
-            htmlFor="rating"
-            className="block text-sm font-medium text-slate-300 mb-1.5"
-          >
-            Rating
-          </label>
-          <input
-            type="text"
-            id="rating"
-            name="rating"
-            value={formData.rating}
-            onChange={handleChange}
-            placeholder="7.5"
-            className={inputClass("rating")}
-          />
-        </div>
-      </div>
-
-      {/* Poster Preview */}
-      {formData.poster_url && isValidUrl(formData.poster_url) && (
-        <div>
-          <p className="text-sm text-slate-400 mb-2">Poster Preview:</p>
-          <img
-            src={formData.poster_url}
-            alt="Poster"
-            className="w-24 h-36 object-cover rounded-lg bg-slate-800"
-            onError={(e) => (e.target.style.display = "none")}
-          />
+      {/* 5. Download Links Summary */}
+      {formData.download_links && formData.download_links.length > 0 && (
+        <div className="rounded-[var(--radius-lg)] bg-[var(--color-muted)] border border-[var(--color-border-subtle)] p-3.5 space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-semibold text-white">
+              {language === "ar" ? "روابط التحميل المرفقة" : "Attached Download Links"}
+            </span>
+            <Badge variant="success" size="sm">
+              {formData.download_links.length} {language === "ar" ? "روابط" : "links"}
+            </Badge>
+          </div>
+          <p className="text-xs text-[var(--color-muted-foreground)]">
+            {language === "ar"
+              ? "الروابط المباشرة جاهزة للتحميل والبث."
+              : "Direct links ready for streaming and downloading."}
+          </p>
         </div>
       )}
 
-      {/* Buttons */}
-      <div className="flex gap-3 pt-4">
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={isLoading || isFetching}
-          className="flex-1 px-4 py-3 bg-slate-700 text-white font-medium rounded-xl hover:bg-slate-600 transition-colors disabled:opacity-50"
-        >
-          Cancel
-        </button>
-        <button
+      {/* CTA Buttons - Docked at bottom so actions are always visible */}
+      <div className="sticky bottom-0 z-10 -mx-4 -mb-4 sm:-mx-6 sm:-mb-6 p-4 sm:p-5 bg-[var(--color-card)]/95 backdrop-blur-md border-t border-[var(--color-border)] flex items-center justify-end gap-3 mt-4">
+        <Button type="button" variant="secondary" size="md" onClick={onCancel}>
+          {t("cancel")}
+        </Button>
+        <Button
           type="submit"
-          disabled={isLoading || isFetching}
-          className="flex-1 px-4 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white font-medium rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
+          variant="primary"
+          size="md"
+          isLoading={isLoading}
+          icon={<FilmReel size={16} weight="bold" />}
         >
-          {isLoading ? (
-            <>
-              <svg
-                className="w-5 h-5 animate-spin"
-                fill="none"
-                viewBox="0 0 24 24"
-              >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                />
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                />
-              </svg>
-              Saving...
-            </>
-          ) : (
-            "Save Movie"
-          )}
-        </button>
+          {movie
+            ? language === "ar" ? "حفظ التعديلات" : "Save Changes"
+            : language === "ar" ? "إضافة الفيلم" : "Add Movie"}
+        </Button>
       </div>
     </form>
   );
