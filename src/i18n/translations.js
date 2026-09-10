@@ -165,6 +165,19 @@ export const translations = {
       forbidden: "Access denied",
     },
 
+    // System States
+    offline: {
+      title: "You're Offline",
+      desc: "It looks like you've lost your internet connection. Some content may not be available until you reconnect.",
+      tryAgain: "Try Again",
+      goHome: "Go to Home",
+    },
+    notFound: {
+      title: "Page Not Found",
+      desc: "The page you're looking for doesn't exist, has been removed, or is temporarily unavailable.",
+      backHome: "Back to Home",
+    },
+
     // Language
     language: {
       en: "English",
@@ -353,6 +366,19 @@ export const translations = {
       notFound: "غير موجود",
       unauthorized: "يرجى تسجيل الدخول للمتابعة",
       forbidden: "الوصول مرفوض",
+    },
+
+    // System States
+    offline: {
+      title: "أنت غير متصل بالإنترنت",
+      desc: "يبدو أنك فقدت الاتصال بالإنترنت. قد لا يتوفر بعض المحتوى حتى تستعيد الاتصال.",
+      tryAgain: "إعادة المحاولة",
+      goHome: "العودة للرئيسية",
+    },
+    notFound: {
+      title: "الصفحة غير موجودة",
+      desc: "الصفحة التي تبحث عنها غير موجودة، تم حذفها، أو غير متاحة حالياً.",
+      backHome: "العودة إلى الرئيسية",
     },
 
     // Language

@@ -8,6 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:e2e": "vitest run src/pages/__tests__/accessibility-responsive.test.jsx",
     "preview": "vite preview"
   },
   "dependencies": {
